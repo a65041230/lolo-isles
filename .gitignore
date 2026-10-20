@@ -5,3 +5,6 @@ app/www/
 node_modules/
 Thumbs.db
 .DS_Store
+.env
+.env.*
+!.env.example
