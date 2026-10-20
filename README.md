@@ -9,6 +9,8 @@
 - [`docs/PLAN.md`](docs/PLAN.md)：分階段怎麼做
 - [`docs/ART.md`](docs/ART.md)：美術設計規範（風格、色票、角色規格、AI 生成規則、驗收清單）
 - [`docs/TECH.md`](docs/TECH.md)：技術基準與待決定的技術問題
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：改版架構（章節介面、角色模組、九宮地圖、存檔 v3、效能預算）
+- [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md)：1.0 程式碼深度審查（問題清單與處理順序）
 - [`docs/PM-REVIEW.md`](docs/PM-REVIEW.md)：產品經理審視與待決定事項（D1～D11）
 - [`specs/README.md`](specs/README.md)：規格驅動開發的流程與範本
 - [`CLAUDE.md`](CLAUDE.md)：給開發工作階段的專案規則
