@@ -48,8 +48,8 @@
 | 1.0a 文件與規格驅動開發骨架 | ✅ 2026-10-20：`docs/ART.md`、`docs/TECH.md`、`docs/PM-REVIEW.md`、`specs/`、`PROGRESS.md` |
 | 1.0b 把 1.0 的程式和 `tools/` 搬進來（`specs/001`） | 本機可以玩；`check.py` 通過；`release.py` 沒有任何部署網址（✅ 2026-10-20，剩手機實測） |
 | 1.0c three.js 是否從 r128 升級（`specs/001`） | ✅ 2026-10-20：維持 r128，階段 5 再評估（`docs/TECH.md` T1） |
-| 1.0d 小修正：`docs/CODE-REVIEW.md` 的 M2、M4、M5、M9、L1、L5、L6 | 不改玩法；Playwright 驗證；記在 PROGRESS |
-| 1.0e 原始碼拆檔（`specs/011`，等 TECH T7 決定） | 行為不變，和拆檔前並排截圖一致；純邏輯可以用 `node --test` 測試 |
+| 1.0d 小修正：`docs/CODE-REVIEW.md` 的 M2、M4、M5、M9、L1、L5、L6 | ✅ 2026-10-20，Playwright 驗證（CODE-REVIEW 第 6 節） |
+| 1.0e 原始碼拆檔（`specs/011`，TECH T7 ✅） | 行為不變，組回來的檔案和拆檔前逐字相同；純邏輯可以用 `node --test` 測試 |
 
 **角色與品牌**
 | 任務 | 完成標準 |

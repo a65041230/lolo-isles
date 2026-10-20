@@ -648,7 +648,7 @@ const KID_PROG = (age = '7-8') => ({
   daily: { date: '', done: [], seconds: 0, bonus: false },
 });
 const ROOT_DEFAULTS = () => ({
-  v: 2, setupDone: false, pin: null, plusPreview: false, kids: [], current: null,
+  v: 3, setupDone: false, pin: null, plusPreview: false, kids: [], current: null,   // v3：新專案的全新存檔（不換算 1.0，D9）
   settings: { limit: 20, sound: true, voice: true, bed: '21:00', breakRemind: true, reduceMotion: false, shadows: true },
 });
 const hashPin = (p) => { let h = 2166136261; for (const c of 'lolo-isles:' + p) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -656,19 +656,7 @@ const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4).to
 const Save = {
   root: null, d: null, s: null,   // d = 目前孩子的進度、s = 共用設定
   load() {
-    let root = store.get('root', null);
-    if (!root) {
-      root = ROOT_DEFAULTS();
-      const old = store.get('save', null);   // 第 1 版的存檔：搬成一位孩子，之前的進度不會不見
-      if (old) {
-        const prog = Object.assign(KID_PROG(), { shells: old.shells || 0, code: old.code || { stars: {} }, memory: Object.assign({ best: 0, reverseBest: 0, soundBest: 0 }, old.memory), pattern: old.pattern || { level: 1, best: 1 }, daily: old.daily || KID_PROG().daily });
-        const id = newId();
-        root.kids.push({ id, name: '小朋友', age: '7-8', buddy: null, prog });
-        root.current = id;
-        if (old.settings) Object.assign(root.settings, old.settings);
-        root.plusPreview = !!old.plusPreview;
-      }
-    }
+    const root = store.get('root', null) || ROOT_DEFAULTS();
     const def = ROOT_DEFAULTS();
     root.settings = Object.assign(def.settings, root.settings || {});
     for (const k of Object.keys(def)) if (root[k] === undefined) root[k] = def[k];
@@ -797,7 +785,7 @@ const Sound = (() => {
   return {
     init,
     play(n, ...a) { if (ctx && Save.s.sound && fx[n]) try { fx[n](...a); } catch (e) { /* 忽略 */ } },
-    toggle() { Save.s.sound = !Save.s.sound; Save.put(); if (ctx) master.gain.setTargetAtTime(Save.s.sound ? 0.9 : 0, now(), 0.05); nextT = ctx ? now() + 0.2 : 0; return Save.s.sound; },
+    toggle() { Save.s.sound = !Save.s.sound; Save.put(); if (ctx) master.gain.setTargetAtTime(Save.s.sound ? 0.9 : 0, now(), 0.05); nextT = ctx ? now() + 0.2 : 0; if (!Save.s.sound) Voice.stop(); return Save.s.sound; },
   };
 })();
 
@@ -948,7 +936,7 @@ const Voice = (() => {
   return {
     // id：動態句子（分數、名字…）要指定配音代號；固定句子用文字就能找到
     say(text, id) {
-      if (!Save.s.voice) return;
+      if (!Save.s.voice || !Save.s.sound) return;   // 右上角 🔇 是全部靜音，配音也不講話
       halt();
       const my = ++seq, clip = VOICE_SPRITE[id] || VOICE_SPRITE[byText[text]];
       if (!clip || !ac()) { tts(text); return; }
@@ -1025,7 +1013,7 @@ function makeSea(scene, size = 70) {
   const p = geo.attributes.position;
   return (t) => {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, -0.08 + Math.sin(x * 0.9 + t * 1.4) * 0.05 + Math.sin(z * 1.2 - t * 1.1) * 0.05); }
-    p.needsUpdate = true; geo.computeVertexNormals();
+    p.needsUpdate = true;   // 海面是平面著色（flatShading），用不到頂點法線，不用每幀重算
   };
 }
 
@@ -1097,12 +1085,18 @@ function makeBoat() {
   return g;
 }
 // story：小島上那座燈塔要多 7 扇窗（每個遊戲一扇）和全亮時旋轉的光束；程式船長棋盤上的小燈塔不用
+// 燈塔的幾何共用一份：程式船長每次換關都會蓋一座小燈塔，每次新建又沒釋放，GPU 記憶體會一直增加
+const LH_GEO = {};
+const lhGeo = (key, make) => LH_GEO[key] || (LH_GEO[key] = make());
+let lhLampMat = null;
 function makeLighthouse(story = false) {
   const g = new THREE.Group(), h = 0.42;
-  for (let k = 0; k < 5; k++) mesh(new THREE.CylinderGeometry(0.36 - (k + 1) * 0.03, 0.36 - k * 0.03, h, 10), mat(k % 2 ? '#ffffff' : '#ff5a5a'), 0, h * k + h / 2, 0, g);
-  mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12), mat('#3a3a4a'), 0, 5 * h + 0.03, 0, g);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.3, 10), new THREE.MeshBasicMaterial({ color: '#fff0a0' })); lamp.position.y = 5 * h + 0.21; g.add(lamp);
-  mesh(new THREE.ConeGeometry(0.28, 0.3, 10), mat('#d03030'), 0, 5 * h + 0.51, 0, g);
+  for (let k = 0; k < 5; k++) mesh(lhGeo('seg' + k, () => new THREE.CylinderGeometry(0.36 - (k + 1) * 0.03, 0.36 - k * 0.03, h, 10)), mat(k % 2 ? '#ffffff' : '#ff5a5a'), 0, h * k + h / 2, 0, g);
+  mesh(lhGeo('cap', () => new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12)), mat('#3a3a4a'), 0, 5 * h + 0.03, 0, g);
+  // 小島的燈塔（story）會改燈的顏色，要用自己的材質；棋盤上的小燈塔共用同一個
+  const lampMat = story ? new THREE.MeshBasicMaterial({ color: '#fff0a0' }) : (lhLampMat || (lhLampMat = new THREE.MeshBasicMaterial({ color: '#fff0a0' })));
+  const lamp = new THREE.Mesh(lhGeo('lamp', () => new THREE.CylinderGeometry(0.19, 0.19, 0.3, 10)), lampMat); lamp.position.y = 5 * h + 0.21; g.add(lamp);
+  mesh(lhGeo('roof', () => new THREE.ConeGeometry(0.28, 0.3, 10)), mat('#d03030'), 0, 5 * h + 0.51, 0, g);
   if (story) {
     // 窗戶左右交錯往上排，大致朝向小島的鏡頭（face 是從燈塔看鏡頭的方向）
     const face = 0.34, windows = [];
@@ -1560,6 +1554,7 @@ const Code = {
   load(n, preview) {
     this.level = n; this.prog = []; this.running = false; this.queue = []; this.anim = null;
     const L = LEVELS[n], P = this.P = parseLevel(L);
+    this.board.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });   // 礁石的 InstancedMesh 要釋放，不然每次換關都留在 GPU
     this.board.clear();
     const ox = (P.w - 1) / 2, oz = (P.h - 1) / 2;
     this.pos = (i, j) => new THREE.Vector3(i - ox, 0, j - oz);
@@ -1899,7 +1894,8 @@ const Pattern = {
     mesh(boxGeo(10, 0.35, 1.5), mat('#3a3a4a'), 0, 0.3, 0, S);
     for (let x = -4.8; x <= 4.8; x += 0.6) { const r = mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.56, 8), mat('#8a8a9a'), x, 0.5, 0, S); r.rotation.x = Math.PI / 2; }
     mesh(boxGeo(10, 0.12, 0.12), mat('#ffd23f'), 0, 0.6, 0.8, S); mesh(boxGeo(10, 0.12, 0.12), mat('#ffd23f'), 0, 0.6, -0.8, S);
-    this.belt = mesh(boxGeo(10, 0.05, 1.4), mat('#2a2a36'), 0, 0.5, 0, S);
+    // 輸送帶的顏色每幀都會變，要用自己的材質，不能用 mat() 的共用快取（不然同色的東西會一起閃）
+    this.belt = mesh(boxGeo(10, 0.05, 1.4), new THREE.MeshStandardMaterial({ color: '#2a2a36', roughness: 0.85, flatShading: true }), 0, 0.5, 0, S);
     mesh(boxGeo(1.6, 2, 1.8), mat('#9fc3d8'), -5.8, 0.9, 0, S);
     mesh(boxGeo(1.6, 2, 1.8), mat('#9fc3d8'), 5.8, 0.9, 0, S);
     this.slotMark = mesh(boxGeo(0.95, 0.04, 0.95), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.6 }), 0, 0.56, 0, S);
@@ -1980,11 +1976,13 @@ const Pattern = {
     Save.d.pattern.sortBest = Math.max(Save.d.pattern.sortBest || 0, pct); Save.put();
     const earned = App.reward('pattern', stars);
     Sound.play('win');
-    App.modal('🔀', `答對 ${ok} / ${this.total}！`, `${App.starsHtml(stars)}<p>規則換了之後，也答對了 <b class="num">${after}</b> 題</p><p>🐚 +${earned}</p>`, [
+    App.modal('🔀', `答對 ${ok} / ${this.total}！`, `${App.starsHtml(stars)}<p>正確率 <b class="num">${pct}%</b>，規則換了之後也答對了 <b class="num">${after}</b> 題</p><p>🐚 +${earned}</p>`, [
       { label: '再玩一次', cls: 'primary', fn: () => this.startMode('sort') },
       { label: '回小島', fn: () => App.go('hub') },
     ]);
-    Voice.say(`答對了 ${ok} 題！`, 'score.' + ok);
+    // 配音只錄到「答對了十題」：7～10 歲一局有 12、24 題，超過 10 題改念百分比（配音每 10% 一句，跟紅綠燈一樣四捨五入）
+    if (this.total <= 10) Voice.say(`答對了 ${ok} 題！`, 'score.' + ok);
+    else { const p10 = Math.round(pct / 10) * 10; Voice.say(`答對了百分之${p10}！`, 'acc.' + p10); }
   },
   clearItems() { for (const it of this.items) this.scene.remove(it.m); this.items = []; },
   makeItem(it) {
@@ -2432,8 +2430,8 @@ const BlockGame = {
     const g = game('build'), box = $('blk-stages');
     const descs = [
       { n: 1, label: '照著可以轉一轉的模型堆' },
-      { n: 2, label: '只看正面和側面兩張圖' },
-      { n: 3, label: '看正面、側面、上面三張圖' },
+      { n: 2, label: '只看正面和右側面兩張圖' },
+      { n: 3, label: '看正面、右側面、上面三張圖' },
     ];
     box.innerHTML = descs.map((d) => {
       const open = stageOpen(g, d.n);
@@ -2476,8 +2474,9 @@ const BlockGame = {
     }
   },
   renderViews() {
-    const maxH = BUILD_MAXH[this.age] || 3, front = colProfile(this.target), side = rowProfile(this.target);
-    let html = `<div class="view"><b>正面</b>${profileSVG(front, maxH)}</div><div class="view"><b>側面</b>${profileSVG(side, maxH)}</div>`;
+    // 右側面＝站在右邊往左看：前排（格子最下面那排）在圖的左邊，跟影子偵探的「右邊」一致
+    const maxH = BUILD_MAXH[this.age] || 3, front = colProfile(this.target), side = rowProfile(this.target).slice().reverse();
+    let html = `<div class="view"><b>正面</b>${profileSVG(front, maxH)}</div><div class="view"><b>右側面</b>${profileSVG(side, maxH)}</div>`;
     if (this.stage === 3) html += `<div class="view"><b>上面</b>${footprintSVG(footprint(this.target))}</div>`;
     $('blk-views').innerHTML = html;
   },
@@ -2511,7 +2510,7 @@ const BlockGame = {
       setTimeout(() => { if (this.qid !== id || App.mode !== 'build') return; this.q++; if (this.q >= this.total) this.end(); else this.ask(); }, 1100);
     } else {
       Sound.play('oops');
-      $('blk-say').innerHTML = `再比一比看，哪裡不一樣？<small>比對${this.stage === 1 ? '轉一轉看到的模型' : this.stage === 3 ? '正面、側面、上面' : '正面、側面'}的樣子</small>`;
+      $('blk-say').innerHTML = `再比一比看，哪裡不一樣？<small>比對${this.stage === 1 ? '轉一轉看到的模型' : this.stage === 3 ? '正面、右側面、上面' : '正面、右側面'}的樣子</small>`;
     }
   },
   end() {
@@ -3204,9 +3203,7 @@ const Setup = {
   finish() {
     this.close();
     if (this.mode !== 'first') { toast('導覽看完了'); return; }
-    // 第 1 版留下來的「小朋友」：家長沒有另外取名時就沿用，避免多出一位
     for (const k of this.kidsDraft) Save.addKid(k.name, k.age);
-    if (this.kidsDraft.length && Save.root.kids.some((k) => k.name === '小朋友' && k.prog.shells === 0)) Save.root.kids = Save.root.kids.filter((k) => !(k.name === '小朋友' && k.prog.shells === 0));
     this.kidsDraft = [];
     Save.root.setupDone = true;
     Save.useKid(Save.root.kids[0].id);
