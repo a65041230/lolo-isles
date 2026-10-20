@@ -1,7 +1,12 @@
 # 專案規則：洛洛的九宮島
 
 - 介面、文件、回覆一律台灣繁體中文。
-- 先讀 `docs/SPEC.md`（做什麼）和 `docs/PLAN.md`（現在在哪個階段）。Spec 與實作衝突時，先問使用者，不要自己改方向。
+- 先讀 `PROGRESS.md`（現在在哪、下一步）；需要時再讀 `docs/SPEC.md`（做什麼）和 `docs/PLAN.md`（階段）。Spec 與實作衝突時，先問使用者，不要自己改方向。
+
+## 規格驅動開發（流程與範本：`specs/README.md`）
+- 功能要先有使用者確認過的 `spec.md` 和 `plan.md`，才寫程式、才花 Magnific 點數。錯字、bug 修正、不改行為的整理例外，但要記在 PROGRESS。
+- 外觀照 `docs/ART.md`，技術照 `docs/TECH.md`；要偏離先問。
+- 每完成一個任務：驗證、標證據（PASS／FAIL／NOT TESTED／BLOCKED）、更新 `tasks.md` 和 `PROGRESS.md`。
 
 ## 合規（不可違反）
 1. 不放任何第三方 SDK（廣告、數據分析、錯誤回報都不行）。
@@ -16,6 +21,6 @@
 - 不用 Sketchfab 上非商用授權的模型；場景材質優先 Poly Haven（CC0）。
 
 ## 開發
-- 沿用腦力小島 1.0 的技術：Three.js r128、單一 HTML、Capacitor 打包。
+- 沿用腦力小島 1.0 的技術：Three.js r128（升級評估中，見 `docs/TECH.md` T1）、單一 HTML 程式＋`assets/` 素材、Capacitor 打包。
 - 測試用 Playwright MCP（真的跑動畫）；查 three.js／Capacitor 文件用 Context7。
 - 部署到公開網址、push、建立新的雲端資源之前，先取得使用者同意。
