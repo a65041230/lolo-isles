@@ -1,0 +1,7 @@
+.preview/
+.claude/
+app/www/
+.vercel/
+node_modules/
+Thumbs.db
+.DS_Store
