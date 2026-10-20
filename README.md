@@ -13,5 +13,28 @@
 - [`specs/README.md`](specs/README.md)：規格驅動開發的流程與範本
 - [`CLAUDE.md`](CLAUDE.md)：給開發工作階段的專案規則
 
+## 檔案位置
+- `game/lolo-isles.html`：遊戲主程式（給 Artifact 用的片段格式，沒有 doctype；要開來玩請用建置後的版本）
+- `game/voice/`：配音；`game/assets/`：之後的 3D、圖片素材
+- `tools/`：`check.py`（檢查）、`build_app.py`（建置離線版到 `app/www/`）、`release.py`（檢查＋建置＋檢查，不部署）
+
+## 本機預覽（電腦和手機）
+先建置：
+
+```bash
+python tools/release.py
+```
+
+再開預覽伺服器（在專案根目錄執行，用完按 Ctrl+C 關掉）：
+
+```bash
+python -m http.server 8123 --bind 0.0.0.0 --directory app/www
+```
+
+- 電腦：打開 http://localhost:8123
+- 手機（連同一個 Wi-Fi）：打開 `http://<電腦的區網 IP>:8123`。IP 用 `ipconfig` 找「IPv4」那一行（例如 192.168.0.10）。
+- 第一次開的時候，Windows 可能會問要不要讓 Python 通過防火牆：只勾「私人網路」。
+- 只在家裡的 Wi-Fi 用；同一個網路的人都打得開這個網址。
+
 ## 前身
 腦力小島 1.0：私人 repo `a65041230/brain-isle`，試玩網址 https://brain-isle.vercel.app

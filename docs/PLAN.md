@@ -46,8 +46,8 @@
 | 任務 | 完成標準 |
 |---|---|
 | 1.0a 文件與規格驅動開發骨架 | ✅ 2026-10-20：`docs/ART.md`、`docs/TECH.md`、`docs/PM-REVIEW.md`、`specs/`、`PROGRESS.md` |
-| 1.0b 把 1.0 的程式和 `tools/` 搬進來（`specs/001`） | 本機可以玩；`check.py` 通過；`release.py` 沒有任何部署網址 |
-| 1.0c three.js 是否從 r128 升級（`specs/001`） | 用 Context7 查差異，結論先給使用者，同意後才動手（`docs/TECH.md` T1） |
+| 1.0b 把 1.0 的程式和 `tools/` 搬進來（`specs/001`） | 本機可以玩；`check.py` 通過；`release.py` 沒有任何部署網址（✅ 2026-10-20，剩手機實測） |
+| 1.0c three.js 是否從 r128 升級（`specs/001`） | ✅ 2026-10-20：維持 r128，階段 5 再評估（`docs/TECH.md` T1） |
 
 **角色與品牌**
 | 任務 | 完成標準 |
