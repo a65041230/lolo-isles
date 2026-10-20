@@ -17,8 +17,9 @@
 
 ## 下一步
 1. **使用者**：手機連家裡 Wi-Fi，打開 `http://192.168.0.10:8123` 玩一題（001 的 AC-5）。預覽伺服器怎麼開見 README。
-2. **使用者**：確認 `specs/011-source-split` 的規格和計畫（Q1、Q2）；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
-3. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
+2. **使用者**：用手機聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些、要改哪些（`specs/012-music` 的 Q1～Q4）。
+3. **使用者**：確認 `specs/011-source-split` 的 Q1、Q2；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
+4. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
 
 ## 階段 1 任務
 狀態：⬜ 未開始　🟨 進行中　✅ 完成　⛔ 卡住
@@ -63,3 +64,6 @@
 - 使用者決定 T7 要做；寫 `specs/011-source-split` 的規格、計畫、任務，等確認。
 - 查 Magnific 官方文件（2026-10-20）：網頁版 Premium+／Pro 方案大部分圖片模型無限生成、不扣點，但「透過 MCP 生成」明列不在無限範圍內；3D、配音在哪裡做都扣點（Tripo P1 約 775 點）。分工寫進 ART 第 11 節：設定圖由使用者在網頁版開 Unlimited 生成，MCP 只做 3D、配音、讀取生成紀錄。002 的點數上限建議改成 3,000。
 - 1.0d 小修正完成（M2、M4、M5、M9、L1、L5、L6），`release.py` 全部通過，Playwright 驗證全部 PASS。
+- 使用者回報手機實測可以玩 → 001 AC-5 PASS，001 完成。
+- 使用者發現方塊建築師不接受轉方向的答案 → 新增 `buildMatches()`（旋轉 4 個方向任一符合就對、鏡像不算），Playwright 三個階段全部 PASS（CODE-REVIEW M10）。
+- 使用者要求以專業標準重新創作配樂 → 寫 `specs/012-music` 規格草稿、做試聽頁原型（7 首原創曲，洛書數字對應五聲音階），用離線渲染量測調整混音後發布成私人 Artifact。設計時發現背景音樂會干擾記憶小島「只聽聲音」模式（CODE-REVIEW M11）。

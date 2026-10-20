@@ -1,0 +1,560 @@
+<title>洛洛配樂試聽</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 版面：一張配樂表（cue sheet）。上方是會跟著旋律發亮的洛書九宮格，下面一首一列：編號、用途、速度、調式、樂器、試聽鍵。 */
+:root {
+  --bg: #eef4f8;          /* 清晨的海面 */
+  --surface: #ffffff;
+  --ink: #1d2b44;         /* 深海藍（遊戲的 --ink） */
+  --muted: #56647c;
+  --line: rgba(29, 43, 68, 0.14);
+  --sea: #1f6f9f;         /* 播放鍵、進度 */
+  --on-sea: #ffffff;
+  --gold: #ffd23f;        /* 洛書金：發亮的格子 */
+  --on-gold: #1d2b44;
+  --gold-ink: #7a5900;    /* 金色系文字 */
+  --cell: #dce7f0;
+  --f-display: "Fredoka", "Noto Sans TC", system-ui, sans-serif;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1824; --surface: #11253a; --ink: #e6eef7; --muted: #a0b3c9; --line: rgba(230, 238, 247, 0.14);
+    --sea: #5cb6ea; --on-sea: #0b1824; --gold: #ffd23f; --on-gold: #1d2b44; --gold-ink: #ffd23f; --cell: #1a3450;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1824; --surface: #11253a; --ink: #e6eef7; --muted: #a0b3c9; --line: rgba(230, 238, 247, 0.14);
+  --sea: #5cb6ea; --on-sea: #0b1824; --gold: #ffd23f; --on-gold: #1d2b44; --gold-ink: #ffd23f; --cell: #1a3450;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.65; }
+.wrap { max-width: 780px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+header { display: grid; gap: 8px; }
+.eyebrow { margin: 0; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
+h1 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: clamp(32px, 8vw, 44px); line-height: 1.15; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.stage { display: grid; gap: 20px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px; }
+@media (min-width: 640px) { .stage { grid-template-columns: auto 1fr; } }
+.loshu { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content: center; }
+.cell { width: 64px; height: 64px; border-radius: 16px; background: var(--cell); display: grid; place-items: center; font-family: var(--f-display); font-size: 28px; font-weight: 600; color: var(--muted); transition: background-color 0.12s, color 0.12s, transform 0.12s; }
+.cell.on { background: var(--gold); color: var(--on-gold); transform: scale(1.07); }
+.legend { display: grid; gap: 10px; min-width: 0; }
+.legend h2 { margin: 0; font-size: 17px; }
+.legend p { margin: 0; font-size: 14px; color: var(--muted); }
+.scale { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.scale b { font-family: var(--f-display); font-weight: 600; color: var(--gold-ink); margin-right: 4px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.vol { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.vol input { width: 170px; accent-color: var(--sea); }
+.btn { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 20px; min-height: 44px; cursor: pointer; }
+.btn.play { background: var(--sea); color: var(--on-sea); min-width: 92px; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.cues { display: grid; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+.cue { display: grid; grid-template-columns: 3.2em 1fr; gap: 4px 14px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.cue .id { font-family: var(--f-display); font-weight: 600; font-size: 22px; line-height: 1.3; color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+.cue .main { display: grid; gap: 10px; min-width: 0; }
+.cue h3 { margin: 0; font-size: 20px; line-height: 1.35; }
+.cue .use { margin: 0; color: var(--muted); font-size: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.meta li { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--cell); }
+.why { margin: 0; font-size: 15px; max-width: 62ch; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.pos { flex: 1 1 160px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 0; }
+.track { height: 6px; border-radius: 999px; background: var(--cell); overflow: hidden; }
+.fill { height: 100%; width: 0; background: var(--sea); }
+.cue.playing .id { color: var(--sea); }
+.cue.reference h3 { color: var(--muted); }
+
+footer { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+footer p { margin: 0; max-width: 64ch; }
+@media (prefers-reduced-motion: reduce) { .cell { transition: none; } .cell.on { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">洛洛的九宮島　配樂草稿 v0.1　2026-10-20</p>
+    <h1>洛洛配樂試聽</h1>
+    <p class="lede">每一首都是用程式即時演奏的原創旋律，沒有音檔、不花點數。用手機喇叭或耳機聽；iPhone 要先關掉側邊的靜音鍵，網頁才有聲音。</p>
+  </header>
+
+  <section class="stage" aria-labelledby="loshu-title">
+    <div class="loshu" id="loshu" aria-hidden="true"></div>
+    <div class="legend">
+      <h2 id="loshu-title">洛書就是樂譜</h2>
+      <p>九宮格的數字 1～9 對應五聲音階的九個音。播放時，旋律彈到哪個音，那一格就會亮。</p>
+      <ul class="scale" id="scale"></ul>
+    </div>
+  </section>
+
+  <div class="controls">
+    <label class="vol" for="vol">音量 <input type="range" id="vol" min="0" max="100" value="80"></label>
+    <button class="btn ghost" id="stop-all" type="button">全部停止</button>
+  </div>
+
+  <ol class="cues" id="cues"></ol>
+
+  <footer>
+    <p>旋律全部原創，沒有改編任何現成的歌（包含傳統民謠）。台灣的味道來自音色和節奏：撥弦像箏、木魚和梆子的節奏、笛聲，以及五聲音階。</p>
+    <p>聽完請告訴 Claude：哪一首喜歡、哪一首要改、改成什麼感覺（例如「再慢一點」「更熱鬧」「更像海邊」）。選定後才會寫技術計畫、接進遊戲（規格 012）。</p>
+  </footer>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+// ───── 音名與樂譜 ─────
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midiOf = (tok) => {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(tok);
+  if (!m) throw new Error('看不懂的音：' + tok);
+  return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+};
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const rest = (grid, meter, bars = 1) => Array(bars).fill(Array(grid * meter).fill('.').join(' ')).join(' | ');
+
+// 一個記號佔一格（grid＝每拍幾格）：「.」休止、「-」延長前一個音、「C4:E4:G4」和弦、「x」打擊、「X」打擊重音
+function parse(str, grid) {
+  const toks = str.replace(/\|/g, ' ').trim().split(/\s+/), events = [];
+  toks.forEach((t, i) => {
+    if (t === '.') return;
+    if (t === '-') { const last = events[events.length - 1]; if (last) last.dur += 1 / grid; return; }
+    const hit = t === 'x' || t === 'X';
+    events.push({ beat: i / grid, dur: 1 / grid, notes: hit ? [] : t.split(':').map(midiOf), vel: t === 'X' ? 1 : hit ? 0.7 : 1 });
+  });
+  return { events, beats: toks.length / grid };
+}
+
+// 洛書格子：1～9 ＝ C4 D4 E4 G4 A4 C5 D5 E5 G5（其他八度折回來）
+const LOSHU = [4, 9, 2, 3, 5, 7, 8, 1, 6];
+const PENTA_IDX = { 0: 0, 2: 1, 4: 2, 7: 3, 9: 4 };
+function cellOf(m) {
+  let s = m - 60;
+  while (s < 0) s += 12;
+  while (s >= 24) s -= 12;
+  const p = PENTA_IDX[s % 12];
+  if (p === undefined) return 0;
+  if (s < 12) return p + 1;
+  return p === 4 ? 5 : p + 6;
+}
+
+// ───── 曲目（每首都從招牌五音 1-3-5-7-6 變化出來）─────
+const CUES = [
+  {
+    id: 'M1', name: '洛洛的小島', use: '主畫面（小島）的主題曲，循環播放', bpm: 104, meter: 4, bars: 16, loop: true, gain: 1.0, reverb: 0.22,
+    meta: ['104 BPM', '4/4', '宮調（C 五聲音階）', '16 小節循環'],
+    inst: '撥弦（像箏）、木琴、柔和和聲、貝斯、沙鈴、木魚',
+    why: '前 8 小節是一問一答的主旋律，後 8 小節換到 F、G、Em 讓顏色變亮，最後兩小節往上帶回開頭，循環時聽不出接縫。節奏輕、速度中等，孩子在小島上走來走去不會覺得吵。',
+    tracks: [
+      { inst: 'pluck', vol: 0.95, grid: 2, lead: true, s: `
+        E5 . G5 . A5 G5 E5 . | C5 . D5 . E5 - - . | A4 . C5 . D5 C5 A4 . | G4 - - . D5 - - . |
+        E5 . G5 . A5 . C6 . | A5 G5 E5 . D5 . C5 . | D5 . E5 . G5 . D5 . | C5 - - - - . . . |
+        A5 . A5 G5 E5 . D5 . | G5 - - . E5 . D5 . | E5 . D5 . C5 . D5 E5 | A4 - - - . . C5 D5 |
+        E5 . E5 D5 C5 . A4 . | D5 . E5 . G5 - - . | A5 . G5 . E5 . D5 . | D5 - - - E5 . G5 . ` },
+      { inst: 'mallet', vol: 0.17, grid: 2, s: `${rest(2, 4, 4)} |
+        . G4 . C5 . G4 . E5 | . A4 . C5 . A4 . E5 | . A4 . C5 . G4 . D5 | . G4 . C5 . E5 . G5 |
+        . A4 . C5 . A4 . C5 | . G4 . D5 . G4 . D5 | . G4 . E5 . G4 . E5 | . A4 . E5 . A4 . C5 |
+        . A4 . C5 . A4 . C5 | . G4 . D5 . G4 . D5 | . A4 . D5 . C5 . A4 | . G4 . D5 . . . . ` },
+      { inst: 'pad', vol: 0.045, grid: 1, s: `
+        C4:E4:G4 - - - | C4:E4:A4 - - - | C4:F4:A4 - - - | B3:D4:G4 - - - |
+        C4:E4:G4 - - - | C4:E4:A4 - - - | C4:F4:A4 - B3:D4:G4 - | C4:E4:G4 - - - |
+        C4:F4:A4 - - - | B3:D4:G4 - - - | B3:E4:G4 - - - | C4:E4:A4 - - - |
+        C4:F4:A4 - - - | B3:D4:G4 - - - | C4:D4:F4:A4 - - - | B3:D4:G4 - - - ` },
+      { inst: 'bass', vol: 0.17, grid: 1, s: `
+        C3 . G2 . | A2 . E3 . | F2 . C3 . | G2 . D3 . | C3 . G2 . | A2 . E3 . | F2 . G2 . | C3 . G2 C3 |
+        F2 . C3 . | G2 . D3 . | E2 . B2 . | A2 . E3 . | F2 . C3 . | G2 . D3 . | D3 . A2 . | G2 . D3 B2 ` },
+      { inst: 'shaker', vol: 0.09, grid: 2, s: `${Array(4).fill('. x . x . x . x').join(' | ')} | ${Array(12).fill('x X x X x X x X').join(' | ')}` },
+      { inst: 'kick', vol: 0.26, grid: 1, s: `${rest(1, 4, 2)} | ${Array(14).fill('x . x .').join(' | ')}` },
+      { inst: 'wood', vol: 0.16, grid: 2, s: `${rest(2, 4, 3)} | . . . . . . x . | ${rest(2, 4, 3)} | . . . . x . x x | ${rest(2, 4, 3)} | . . . . . . x . | ${rest(2, 4, 3)} | . . . . x . x x` },
+    ],
+  },
+  {
+    id: 'M2', name: '想一想', use: '解題時的背景音樂（記憶小島「只聽聲音」和紅綠燈不放旋律）', bpm: 72, meter: 4, bars: 8, loop: true, gain: 1.0, reverb: 0.4, ambience: 0.018,
+    meta: ['72 BPM', '4/4', '宮調', '8 小節循環', '有輕微海浪聲'],
+    inst: '柔和和聲、鐘琴、海浪聲',
+    why: '沒有鼓、沒有一直往前推的節奏，旋律一兩拍才出現一個音，大部分時間在留白。研究和經驗都指出，有歌詞或節奏強烈的音樂會干擾記憶和專注，所以解題時只留「氣氛」。',
+    tracks: [
+      { inst: 'pad', vol: 0.06, grid: 1, s: `
+        C3:G3:D4:E4 - - - | A2:E3:G3:C4 - - - | F2:C3:E3:A3 - - - | G2:D3:E3:A3 - - - |
+        C3:G3:D4:E4 - - - | A2:E3:G3:C4 - - - | F2:C3:E3:A3 - - - | G2:D3:C4:D4 - - - ` },
+      { inst: 'bell', vol: 0.38, grid: 2, lead: true, s: `
+        E5 - - - . . . . | . . . . G5 - - . | A5 - - . . . E5 - | - - . . D5 - - - |
+        . . C5 - - - . . | E5 - - - . . . . | . . . . G4 - A4 - | - - - - . . . . ` },
+    ],
+  },
+  {
+    id: 'M3', name: '晚安小島', use: '睡覺時間、今天玩夠了的畫面', bpm: 66, meter: 3, bars: 8, loop: true, gain: 1.0, reverb: 0.35,
+    meta: ['66 BPM', '3/4 搖籃曲', '宮調', '8 小節循環'],
+    inst: '音樂盒（鐘琴）、柔和和聲、低音撥弦',
+    why: '三拍子的搖籃曲，旋律從 Mi 慢慢走回 Do，最後一小節停在長音上，聽起來像「好了，該睡了」。音量比其他首小，不會讓孩子想再玩一局。',
+    tracks: [
+      { inst: 'bell', vol: 0.36, grid: 2, lead: true, s: `
+        E5 - D5 - C5 - | D5 - - - G4 - | C5 - D5 - E5 - | G5 - - - - - |
+        A5 - G5 - E5 - | D5 - - - C5 - | D5 - E5 - D5 - | C5 - - - - - ` },
+      { inst: 'pad', vol: 0.05, grid: 1, s: `
+        C4:E4:G4 - - | B3:D4:G4 - - | C4:E4:A4 - - | B3:E4:G4 - - |
+        C4:F4:A4 - - | C4:E4:G4 - - | B3:D4:G4 - - | C4:E4:G4 - - ` },
+      { inst: 'pluck', vol: 0.3, grid: 1, s: `C3 . . | G2 . . | A2 . . | E2 . . | F2 . . | C3 . . | G2 . . | C3 . .` },
+    ],
+  },
+  {
+    id: 'M4', name: '夜市路口', use: '島嶼主題示範：第 3 號島（紅綠燈）的島上音樂', bpm: 120, meter: 4, bars: 8, loop: true, gain: 1.0, reverb: 0.18,
+    meta: ['120 BPM', '4/4', '徵調（以 Sol 為主）', '8 小節循環'],
+    inst: '笛、撥弦和弦、貝斯、梆子、沙鈴、拍手',
+    why: '這首示範「九座島各有自己的主題」：同樣是五聲音階，但改以 Sol 為主音、速度變快、加上梆子和拍手，聽起來就是熱鬧的夜市。之後每座島都這樣做一首短的。',
+    tracks: [
+      { inst: 'flute', vol: 0.34, grid: 2, lead: true, s: `
+        G5 . E5 . D5 . E5 G5 | A5 . G5 . E5 . . . | D5 . E5 . G5 . A5 . | G5 - E5 . D5 . . . |
+        G5 . A5 . G5 E5 D5 . | E5 . G5 . E5 D5 C5 . | D5 . E5 . C5 . A4 . | G4 - - . G5 . . . ` },
+      { inst: 'pluck', vol: 0.28, grid: 2, s: `
+        . G3:D4 . G3:D4 . G3:D4 . G3:D4 | . C4:G4 . C4:G4 . C4:G4 . C4:G4 | . G3:D4 . G3:D4 . G3:D4 . G3:D4 | . D4:A4 . D4:A4 . D4:A4 . D4:A4 |
+        . G3:D4 . G3:D4 . G3:D4 . G3:D4 | . C4:G4 . C4:G4 . C4:G4 . C4:G4 | . A3:E4 . A3:E4 . A3:E4 . A3:E4 | . G3:D4 . G3:D4 . . . . ` },
+      { inst: 'bass', vol: 0.18, grid: 2, s: `
+        G2 . . G2 D3 . . . | C3 . . C3 G2 . . . | G2 . . G2 D3 . . . | D3 . . D3 A2 . . . |
+        G2 . . G2 D3 . . . | C3 . . C3 G2 . . . | A2 . . A2 E3 . . . | G2 . . . G2 . . . ` },
+      { inst: 'wood', vol: 0.15, grid: 2, s: `${Array(4).fill('x . x . x x . . | x . x . x . x x').join(' | ')}` },
+      { inst: 'shaker', vol: 0.08, grid: 2, s: `${Array(8).fill('x X x X x X x X').join(' | ')}` },
+      { inst: 'kick', vol: 0.3, grid: 1, s: `${Array(8).fill('x . x .').join(' | ')}` },
+      { inst: 'clap', vol: 0.35, grid: 1, s: `${Array(8).fill('. x . x').join(' | ')}` },
+    ],
+  },
+  {
+    id: 'M5', name: '點亮了！', use: '招牌五音：點亮一格、過關、遊戲開場', bpm: 112, meter: 4, bars: 2, loop: false, gain: 1.0, reverb: 0.3,
+    meta: ['112 BPM', '單次，約 2 秒', '洛書 1-3-5-7-6'],
+    inst: '撥弦＋鐘琴（同一段旋律）、和聲、貝斯',
+    why: '洛書的 1、3、5、7、6，也就是宮、角、羽、商、宮。旋律一路往上爬，最後落回高八度的 Do，聽起來就是「完成了」。只有五個音、不到兩秒，聽幾次就記得住，是洛洛的聲音商標。',
+    tracks: [
+      { inst: 'pluck', vol: 0.9, grid: 4, lead: true, cells: [1, 3, 5, 7, 6], s: `C5 . E5 . A5 . D6 - - C6 - - - - - - | - - - - - - - - . . . . . . . .` },
+      { inst: 'bell', vol: 0.2, grid: 4, s: `C5 . E5 . A5 . D6 - - C6 - - - - - - | ${rest(4, 4)}` },
+      { inst: 'bell', vol: 0.16, grid: 4, s: `. . . . . . . . . . C6 E6 G6 C7 . . | ${rest(4, 4)}` },
+      { inst: 'pad', vol: 0.04, grid: 1, s: `. . C4:E4:G4:C5 - | - - . .` },
+      { inst: 'bass', vol: 0.16, grid: 1, s: `. . C3 - | - - . .` },
+    ],
+  },
+  {
+    id: 'M6', name: '九格全亮', use: '結局：洛洛殼上九格全部點亮的時候', bpm: 84, meter: 4, bars: 4, loop: false, gain: 1.0, reverb: 0.38, finale: 12,
+    meta: ['84 BPM', '單次，約 11 秒', '洛書三橫排變成三個和弦'],
+    inst: '撥弦、鐘琴、和聲、貝斯',
+    why: '洛書的三個橫排 4-9-2、3-5-7、8-1-6 各彈成一個和弦，前兩個是懸著的聲音，第三個落在 Do 的大三和弦，就像謎底揭曉「每一排加起來都是 15」。接著招牌五音出現，九格一起亮。',
+    tracks: [
+      { inst: 'pluck', vol: 0.75, grid: 4, lead: true, s: `D4 G4 G5 - - - - - E4 A4 D5 - - - - - | C4 C5 E5 - - - - - - - - - - - - - | ${rest(4, 4, 2)}` },
+      { inst: 'pluck', vol: 0.9, grid: 4, lead: true, cells: [1, 3, 5, 7, 6], s: `${rest(4, 4, 2)} | C5 . E5 . A5 . D6 - - C6 - - - - - - | - - - - - - - - . . . . . . . .` },
+      { inst: 'bell', vol: 0.18, grid: 4, s: `${rest(4, 4, 3)} | . . . . C6 E6 G6 C7 E7 . . . . . . .` },
+      { inst: 'pad', vol: 0.04, grid: 1, s: `D4:G4:D5 - E4:A4:D5 - | C4:E4:G4 - - - | C4:E4:A4 - G3:D4:G4 - | C4:E4:G4 - - -` },
+      { inst: 'bass', vol: 0.16, grid: 1, s: `G2 . A2 . | C3 - - - | A2 . G2 . | C3 - - -` },
+    ],
+  },
+  {
+    id: 'M0', name: '1.0 現在的配樂', use: '比較用：現在遊戲裡的背景音樂', bpm: 88.2, meter: 4, bars: 16, loop: true, gain: 2.8, reverb: 0.15, reference: true,
+    meta: ['約 88 BPM', '每一步隨機挑音', '每次聽都不一樣'],
+    inst: '三角波貝斯、正弦波旋律',
+    why: '1.0 的做法：和弦固定四個循環，旋律每一步有 45% 的機率隨機挑一個附近的五聲音階音。沒有可以記住的旋律，每個畫面也都一樣。實際遊戲裡的音量比這裡更小。',
+    tracks: null,   // 播放時才隨機產生（跟 1.0 一樣）
+  },
+];
+
+// 1.0 的隨機配樂（照抄 1.0 的規則，給 M0 用）
+function oldTracks() {
+  const PROG = [[60, 64, 67], [65, 69, 72], [62, 65, 69], [67, 71, 74]], PENTA = [0, 2, 4, 7, 9];
+  let last = 72;
+  const bass = [], mel = [];
+  for (let step = 0; step < 16 * 8; step++) {
+    const bar = Math.floor(step / 8) % 4, beat = step % 8, chord = PROG[bar];
+    if (beat === 0 || beat === 4) bass.push({ beat: step / 2, dur: 1.76, notes: [chord[0] - 12], vel: 1 });
+    if (Math.random() < 0.45) {
+      let cand = [];
+      for (let o = 60; o <= 84; o += 12) for (const p of PENTA) cand.push(o + p);
+      cand = cand.filter((m) => Math.abs(m - last) <= 5 && m !== last);
+      const m = beat === 0 ? chord[2] + 12 : cand.length ? cand[Math.floor(Math.random() * cand.length)] : 72;
+      last = m;
+      mel.push({ beat: step / 2, dur: 0.51, notes: [m], vel: 1 });
+    }
+  }
+  return [{ inst: 'oldTri', vol: 0.3, events: bass }, { inst: 'oldSine', vol: 0.22, events: mel, lead: true }];
+}
+
+// 樂譜檢查：每一軌的長度要剛好等於小節數 × 拍數
+const scoreErrors = [];
+function compile(cue) {
+  const out = [], total = cue.bars * cue.meter;
+  const tracks = cue.tracks ? cue.tracks.map((t) => ({ ...t, ...parse(t.s, t.grid) })) : oldTracks().map((t) => ({ ...t, beats: total }));
+  tracks.forEach((t, ti) => {
+    if (Math.abs(t.beats - total) > 1e-6) scoreErrors.push(`${cue.id} 第 ${ti + 1} 軌長度 ${t.beats} 拍，應該是 ${total} 拍`);
+    let n = 0;
+    for (const ev of t.events) {
+      const cell = t.lead ? (t.cells ? t.cells[n] : ev.notes.length === 1 ? cellOf(ev.notes[0]) : 0) : 0;
+      out.push({ ...ev, inst: t.inst, vol: t.vol, cell: cell || 0, tr: ti });
+      n++;
+    }
+  });
+  return out.sort((a, b) => a.beat - b.beat);
+}
+for (const c of CUES) if (c.tracks) compile(c);
+if (scoreErrors.length) console.warn(scoreErrors.join('\n'));
+window.scoreErrors = scoreErrors;
+
+// ───── 合成器（WebAudio 即時合成）─────
+function noiseBuffer(ctx) {
+  const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function impulse(ctx, sec, decay) {
+  const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function makeEngine(ctx) {
+  const master = ctx.createGain(), comp = ctx.createDynamicsCompressor(), verb = ctx.createConvolver();
+  master.gain.value = 0.9;
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
+  verb.buffer = impulse(ctx, 2.4, 3);
+  master.connect(comp); comp.connect(ctx.destination); verb.connect(master);
+  return { ctx, master, verb, ks: {}, noise: noiseBuffer(ctx) };
+}
+// 撥弦：Karplus-Strong（一段雜訊在很短的環形緩衝裡一邊繞一邊變柔和，聽起來像撥弦）
+function ksBuffer(E, m) {
+  if (E.ks[m]) return E.ks[m];
+  const sr = E.ctx.sampleRate, N = Math.max(2, Math.round(sr / mtof(m) - 0.5)), len = Math.floor(sr * 1.8);
+  const b = E.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(N);
+  let p = 0;
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; ring[i] = (r + p) * 0.5; p = r; }
+  let k = 0, peak = 0;
+  for (let i = 0; i < len; i++) {
+    const a = ring[k], nb = ring[(k + 1) % N];
+    d[i] = a; ring[k] = 0.998 * 0.5 * (a + nb); k = (k + 1) % N;
+    if (Math.abs(a) > peak) peak = Math.abs(a);
+  }
+  const s = 0.7 / (peak || 1);
+  for (let i = 0; i < len; i++) d[i] *= s;
+  for (let i = len - 2000; i < len; i++) d[i] *= (len - i) / 2000;   // 結尾淡出，避免喀一聲
+  return (E.ks[m] = b);
+}
+function partial(E, out, type, f, t, v, att, dec) {
+  const ctx = E.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + att + dec + 0.05);
+}
+function noiseHit(E, out, t, v, type, freq, q, dec) {
+  const ctx = E.ctx, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = E.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.002 + dec);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + dec + 0.05);
+}
+function oldTone(E, out, type, m, t, sec, v) {
+  const ctx = E.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = mtof(m);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + sec + 0.05);
+}
+const INST = {
+  pluck(E, out, m, t, sec, v) {
+    const ctx = E.ctx, s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = ksBuffer(E, m); lp.type = 'lowpass'; lp.frequency.value = Math.min(8000, mtof(m) * 7); g.gain.value = v;
+    s.connect(lp); lp.connect(g); g.connect(out); s.start(t); s.stop(t + s.buffer.duration);
+  },
+  mallet(E, out, m, t, sec, v) {
+    const f = mtof(m);
+    partial(E, out, 'sine', f, t, v, 0.004, Math.max(0.35, 1.1 - (m - 60) * 0.02));
+    partial(E, out, 'sine', f * 3.99, t, v * 0.16, 0.002, 0.09);
+  },
+  bell(E, out, m, t, sec, v) {
+    const f = mtof(m);
+    partial(E, out, 'sine', f, t, v, 0.003, 1.6);
+    partial(E, out, 'sine', f * 2.756, t, v * 0.22, 0.002, 0.45);
+    partial(E, out, 'sine', f * 5.404, t, v * 0.07, 0.002, 0.18);
+  },
+  flute(E, out, m, t, sec, v) {
+    const ctx = E.ctx, f = mtof(m), o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(), end = t + Math.max(0.08, sec * 0.92);
+    o.type = 'triangle'; o.frequency.value = f;
+    lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.007, t + 0.25); lfo.connect(lg); lg.connect(o.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = 3200;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.035); g.gain.setValueAtTime(v, end); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+    o.connect(lp); lp.connect(g); g.connect(out);
+    o.start(t); lfo.start(t); o.stop(end + 0.15); lfo.stop(end + 0.15);
+    noiseHit(E, out, t, v * 0.12, 'bandpass', f * 2, 1.5, 0.16);   // 吹氣聲
+  },
+  pad(E, out, m, t, sec, v) {
+    const ctx = E.ctx, f = mtof(m), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = t + sec;
+    lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.4;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.5, sec * 0.5)); g.gain.setValueAtTime(v, end); g.gain.linearRampToValueAtTime(0.0001, end + 0.7);
+    for (const det of [-7, 7]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(end + 0.75); }
+    lp.connect(g); g.connect(out);
+  },
+  bass(E, out, m, t, sec, v) {
+    const ctx = E.ctx, f = mtof(m), g = ctx.createGain(), lp = ctx.createBiquadFilter(), end = Math.max(t + 0.26, t + sec * 0.9);
+    lp.type = 'lowpass'; lp.frequency.value = 650;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(v * 0.45, t + 0.25);
+    g.gain.setValueAtTime(v * 0.45, end); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+    for (const type of ['triangle', 'sine']) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(end + 0.15); }
+    lp.connect(g); g.connect(out);
+  },
+  oldTri(E, out, m, t, sec, v) { oldTone(E, out, 'triangle', m, t, sec, v); },
+  oldSine(E, out, m, t, sec, v) { oldTone(E, out, 'sine', m, t, sec, v); },
+};
+const PERC = {
+  shaker(E, out, t, v) { noiseHit(E, out, t, v, 'highpass', 6500, 0.7, 0.05); },
+  kick(E, out, t, v) {
+    const ctx = E.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25);
+  },
+  wood(E, out, t, v) {   // 木魚／梆子
+    const ctx = E.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(820, t); o.frequency.exponentialRampToValueAtTime(640, t + 0.04);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+    noiseHit(E, out, t, v * 0.25, 'bandpass', 2400, 2, 0.02);
+  },
+  clap(E, out, t, v) { for (const d of [0, 0.011, 0.022]) noiseHit(E, out, t + d, v * (d ? 0.6 : 1), 'bandpass', 1500, 0.9, d === 0.022 ? 0.13 : 0.02); },
+};
+function startWaves(E, out, t, v) {
+  const ctx = E.ctx, s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+  s.buffer = E.noise; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 600; g.gain.value = v;
+  lfo.frequency.value = 0.09; lg.gain.value = v * 0.7; lfo.connect(lg); lg.connect(g.gain);
+  s.connect(lp); lp.connect(g); g.connect(out); s.start(t); lfo.start(t);
+  return () => { try { s.stop(); lfo.stop(); } catch (e) { /* 已經停了 */ } };
+}
+function fire(E, out, ev, when, spb) {
+  const v = ev.vol * ev.vel;
+  if (PERC[ev.inst]) { PERC[ev.inst](E, out, when, v); return; }
+  const each = v / Math.sqrt(ev.notes.length);
+  for (const m of ev.notes) INST[ev.inst](E, out, m, when, ev.dur * spb, each);
+}
+
+// ───── 播放器（提前排程；遇到延遲就跳過過期的音，不會一次擠在一起響）─────
+const Player = {
+  E: null, cur: null, volume: 0.8,
+  ensure() {
+    if (!this.E) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; this.E = makeEngine(new AC()); this.E.master.gain.value = 0.9 * this.volume; }
+    if (this.E.ctx.state === 'suspended') this.E.ctx.resume();
+    return true;
+  },
+  play(cue) {
+    this.stop();
+    if (!this.ensure()) return;
+    const E = this.E, ctx = E.ctx, spb = 60 / cue.bpm, loopBeats = cue.bars * cue.meter, evs = compile(cue);
+    const bus = ctx.createGain(), send = ctx.createGain();
+    bus.gain.value = cue.gain; send.gain.value = cue.reverb;
+    bus.connect(E.master); bus.connect(send); send.connect(E.verb);
+    const t0 = ctx.currentTime + 0.08, st = { cue, bus, t0, spb, loopBeats, evs, i: 0, k: 0, stops: [], done: false, timers: [] };
+    if (cue.ambience) st.stops.push(startWaves(E, bus, t0, cue.ambience));
+    if (cue.finale !== undefined) st.timers.push(setTimeout(() => lightAll(1400), (t0 - ctx.currentTime + cue.finale * spb) * 1000));
+    const tick = () => {
+      const now = ctx.currentTime, horizon = now + 0.25;
+      for (;;) {
+        if (st.i >= evs.length) { if (!cue.loop) { st.done = true; break; } st.k++; st.i = 0; }
+        const ev = evs[st.i], when = t0 + (st.k * loopBeats + ev.beat) * spb;
+        if (when > horizon) break;
+        st.i++;
+        if (when < now - 0.03) continue;
+        fire(E, bus, ev, when, spb);
+        if (ev.cell) st.timers.push(setTimeout(() => flash(ev.cell), Math.max(0, (when - ctx.currentTime) * 1000)));
+      }
+      if (st.done && ctx.currentTime > t0 + loopBeats * spb + 1.8) this.stop();
+    };
+    st.timer = setInterval(tick, 25);
+    tick();
+    this.cur = st;
+    renderState();
+  },
+  stop() {
+    const st = this.cur;
+    if (!st) return;
+    clearInterval(st.timer);
+    st.timers.forEach(clearTimeout);
+    const ctx = this.E.ctx;
+    st.bus.gain.cancelScheduledValues(ctx.currentTime);
+    st.bus.gain.setValueAtTime(st.bus.gain.value, ctx.currentTime);
+    st.bus.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
+    st.stops.forEach((f) => f());
+    setTimeout(() => { try { st.bus.disconnect(); } catch (e) { /* 已經斷了 */ } }, 400);
+    this.cur = null;
+    clearCells();
+    renderState();
+  },
+  setVolume(v) { this.volume = v; if (this.E) this.E.master.gain.setTargetAtTime(0.9 * v, this.E.ctx.currentTime, 0.05); },
+};
+
+// 離線渲染量測（開發用：響度、峰值、循環接縫）
+window.auditCue = async (id, part) => {
+  const cue = CUES.find((c) => c.id === id), spb = 60 / cue.bpm, loopSec = cue.bars * cue.meter * spb, loops = cue.loop ? 2 : 1, sr = 44100;
+  const ctx = new OfflineAudioContext(2, Math.ceil((loopSec * loops + 2.5) * sr), sr), E = makeEngine(ctx);
+  E.master.gain.value = 0.9 * 0.8;
+  const bus = ctx.createGain(), send = ctx.createGain();
+  bus.gain.value = cue.gain; send.gain.value = cue.reverb; bus.connect(E.master); bus.connect(send); send.connect(E.verb);
+  if (cue.ambience && !part) startWaves(E, bus, 0.05, cue.ambience);
+  const evs = compile(cue).filter((ev) => part === undefined || (typeof part === 'number' ? ev.tr === part : part === 'lead' ? ev.cell : !ev.cell));
+  for (let k = 0; k < loops; k++) for (const ev of evs) fire(E, bus, ev, 0.05 + (k * cue.bars * cue.meter + ev.beat) * spb, spb);
+  const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const db = (x) => Math.round(20 * Math.log10(Math.max(1e-9, x)) * 10) / 10;
+  const rms = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += (L[i] * L[i] + R[i] * R[i]) / 2; return Math.sqrt(s / Math.max(1, b - a)); };
+  let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  const a = Math.floor((cue.loop ? loopSec : 0) * sr), b = Math.floor((cue.loop ? 2 * loopSec : loopSec + 1) * sr);
+  const res = { id, peakDb: db(peak), rmsDb: db(rms(a, b)) };
+  if (cue.loop) { const seam = Math.floor(loopSec * sr); res.seamBeforeDb = db(rms(seam - sr, seam)); res.seamAfterDb = db(rms(seam, seam + sr)); }
+  return res;
+};
+
+// ───── 畫面 ─────
+const cellEls = {};
+$('loshu').innerHTML = LOSHU.map((n) => `<div class="cell" data-n="${n}">${n}</div>`).join('');
+$('loshu').querySelectorAll('.cell').forEach((el) => { cellEls[el.dataset.n] = el; });
+const SCALE_NAMES = ['宮 Do', '商 Re', '角 Mi', '徵 Sol', '羽 La', '高音宮', '高音商', '高音角', '高音徵'];
+$('scale').innerHTML = SCALE_NAMES.map((s, i) => `<li><b>${i + 1}</b>${s}</li>`).join('');
+function flash(n) { const el = cellEls[n]; if (!el) return; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 260); }
+function lightAll(ms) { Object.values(cellEls).forEach((el) => { el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms); }); }
+function clearCells() { Object.values(cellEls).forEach((el) => { clearTimeout(el._t); el.classList.remove('on'); }); }
+
+$('cues').innerHTML = CUES.map((c) => `
+  <li class="cue ${c.reference ? 'reference' : ''}" id="cue-${c.id}">
+    <span class="id">${c.id}</span>
+    <div class="main">
+      <h3>${c.name}</h3>
+      <p class="use">${c.use}</p>
+      <ul class="meta">${c.meta.map((m) => `<li>${m}</li>`).join('')}</ul>
+      <p class="why"><b>樂器：</b>${c.inst}。${c.why}</p>
+      <div class="row">
+        <button class="btn play" type="button" id="btn-${c.id}" aria-pressed="false">播放</button>
+        <div class="pos"><span id="pos-${c.id}">${c.loop ? `${c.bars} 小節循環` : '單次播放'}</span><div class="track"><div class="fill" id="fill-${c.id}"></div></div></div>
+      </div>
+    </div>
+  </li>`).join('');
+for (const c of CUES) $('btn-' + c.id).addEventListener('click', () => { if (Player.cur && Player.cur.cue === c) Player.stop(); else Player.play(c); });
+$('stop-all').addEventListener('click', () => Player.stop());
+$('vol').addEventListener('input', (e) => Player.setVolume(+e.target.value / 100));
+document.addEventListener('visibilitychange', () => { if (document.hidden) Player.stop(); });
+
+function renderState() {
+  for (const c of CUES) {
+    const on = !!(Player.cur && Player.cur.cue === c);
+    $('btn-' + c.id).textContent = on ? '停止' : '播放';
+    $('btn-' + c.id).setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('cue-' + c.id).classList.toggle('playing', on);
+    if (!on) { $('fill-' + c.id).style.width = '0%'; $('pos-' + c.id).textContent = c.loop ? `${c.bars} 小節循環` : '單次播放'; }
+  }
+}
+(function progress() {
+  const st = Player.cur;
+  if (st) {
+    const beats = Math.max(0, (Player.E.ctx.currentTime - st.t0) / st.spb), inLoop = st.cue.loop ? beats % st.loopBeats : Math.min(beats, st.loopBeats);
+    const bar = Math.min(st.cue.bars, Math.floor(inLoop / st.cue.meter) + 1);
+    $('fill-' + st.cue.id).style.width = `${(inLoop / st.loopBeats) * 100}%`;
+    $('pos-' + st.cue.id).textContent = `第 ${bar} / ${st.cue.bars} 小節`;
+  }
+  requestAnimationFrame(progress);
+})();
+</script>
