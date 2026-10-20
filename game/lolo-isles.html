@@ -2395,6 +2395,17 @@ const rowProfile = (h) => [0, 1, 2].map((z) => Math.max(h[z][0], h[z][1], h[z][2
 const footprint = (h) => h.map((row) => row.map((v) => v > 0));
 const footprintEq = (a, b) => a.every((row, z) => row.every((v, x) => v === b[z][x]));
 const profilesEq = (h, t) => colProfile(h).every((v, i) => v === colProfile(t)[i]) && rowProfile(h).every((v, i) => v === rowProfile(t)[i]);
+// 從上面看順時針轉 90°（格子沒有標哪邊是正面，孩子轉個方向堆也是同一個形狀）
+const rotateHeights = (h) => [0, 1, 2].map((z) => [0, 1, 2].map((x) => h[2 - x][z]));
+// 判定：孩子堆的形狀轉 0°／90°／180°／270° 之中，只要有一個方向符合就算對。
+// 鏡像（左右顛倒）不算：那是不同的形狀，就像左手和右手。
+function buildMatches(h, target, stage) {
+  const ok = (a) => stage === 1 ? heightsEq(a, target)
+    : stage === 2 ? profilesEq(a, target)
+    : profilesEq(a, target) && footprintEq(footprint(a), footprint(target));
+  for (let k = 0; k < 4; k++, h = rotateHeights(h)) if (ok(h)) return true;
+  return false;
+}
 function profileSVG(vals, maxH) {
   const cell = 20, gap = 3, w = 3 * cell, hgt = maxH * cell;
   let rects = '';
@@ -2496,9 +2507,7 @@ const BlockGame = {
   check() {
     if (this.busy) return;
     this.tries++;
-    const ok = this.stage === 1 ? heightsEq(this.heights, this.target)
-      : this.stage === 2 ? profilesEq(this.heights, this.target)
-      : profilesEq(this.heights, this.target) && footprintEq(footprint(this.heights), footprint(this.target));
+    const ok = buildMatches(this.heights, this.target, this.stage);
     if (ok) {
       this.busy = true;
       this.totalTries += this.tries;

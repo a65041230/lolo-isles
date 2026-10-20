@@ -52,7 +52,7 @@ tests/
   code.test.mjs         12 關都解得開；最少張數和精確算法一致（CODE-REVIEW L9 的驗證腳本搬進來）
   pattern.test.mjs      9 種難度各產生 200 題：答案在選項裡、3 個選項互不相同
   shadow.test.mjs       投影方向：正面、右邊、上面各用固定的積木驗證
-  build.test.mjs        正面、右側面輪廓（含 1.0d 修正後的方向）
+  build.test.mjs        正面、右側面輪廓（含 1.0d 修正後的方向）；旋轉 90°／180°／270° 判對、鏡像判錯（M10）
   daily.test.mjs        同一天、同一位孩子抽到的任務固定，而且是 3 個不同的遊戲
   save.test.mjs         舊存檔少了欄位時，用預設值補齊
 ```
