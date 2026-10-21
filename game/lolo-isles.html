@@ -274,6 +274,8 @@ svg.emo { vertical-align: -0.12em; }
   .pad { height: 74px; font-size: 36px; }
   .choice { width: 92px; height: 88px; }
   .palette .ccard { width: 64px; height: 60px; }
+  .program { min-height: 0; padding: 6px; gap: 5px; }
+  .program .ccard { width: 44px; height: 44px; font-size: 20px; border-radius: 12px; }
   .round { width: 48px; height: 48px; font-size: 22px; }
   .blkgrid { grid-template-columns: repeat(3, 64px); }
   .blkcell { height: 64px; font-size: 13px; }
@@ -1566,19 +1568,18 @@ const Code = {
     const lh = makeLighthouse(); lh.scale.setScalar(0.55); lh.position.copy(this.pos(P.goal.i, P.goal.j)).setY(0.1); this.board.add(lh);
     this.boatState = { i: P.start.i, j: P.start.j, d: P.start.d };
     this.placeBoat();
-    this.frame();
-    if (preview) return;
+    if (preview) { this.frame(); return; }
     $('code-ui').hidden = false;
     $('card-repeat').hidden = L.stage < 2;
     App.setTitle('⚓ 程式船長', `第 ${n + 1} 關`);
     this.say(L.hint);
     Voice.say(L.hint);
     this.render();
+    this.frame();   // 作答面板排好之後才量得到高度
   },
   frame() {
-    const P = this.P, size = Math.max(P.w, P.h), far = camera.aspect < 0.8 ? 1.7 : camera.aspect < 1.2 ? 1.3 : 1;
-    camera.position.set(0, size * 1.25 * far + 2, size * 0.95 * far + 3.2);
-    camera.lookAt(0, 0, 0.9 + (camera.aspect < 0.8 ? 1.4 : 0));
+    const box = new THREE.Box3().setFromObject(this.board).expandByObject(this.boat);
+    fitAbovePanel($('code-ui'), box, [0, 1.3, 1]);
   },
   placeBoat() {
     const s = this.boatState, v = this.pos(s.i, s.j);
@@ -1601,7 +1602,10 @@ const Code = {
   render(now = -1) {
     const L = LEVELS[this.level], icon = { F: '⬆️', L: '↩️', R: '↪️', P: '🔁' };
     let html = this.prog.map((c, k) => `<button class="ccard ${c.c} ${k === now ? 'now' : ''}" data-k="${k}" aria-label="${c.c === 'P' ? '重複 ' + c.n + ' 次' : { F: '前進', L: '左轉', R: '右轉' }[c.c]}">${icon[c.c]}${c.c === 'P' ? `<small>×${c.n}</small>` : ''}</button>`).join('');
-    for (let k = this.prog.length; k < L.slots; k++) html += '<span class="ccard empty"></span>';
+    // 格數少（9 格以內）就把空格全部畫出來；格數多的關卡只畫下一個空格，剩幾格看下面的文字，
+    // 不然 21 個空格會把作答面板撐到整個螢幕，蓋住地圖
+    const empty = L.slots <= 9 ? L.slots - this.prog.length : Math.min(1, L.slots - this.prog.length);
+    for (let k = 0; k < empty; k++) html += '<span class="ccard empty"></span>';
     $('program').innerHTML = html;
     $('code-slots').textContent = `已經用了 ${this.prog.length} / ${L.slots} 格　·　點卡片可以拿掉${L.stage > 1 ? '，點 🔁 可以改次數' : ''}`;
     $('code-run').disabled = this.running || !this.prog.length;
@@ -1713,8 +1717,11 @@ const Memory = {
   },
   later(fn, s) { this.tasks.push({ fn, s }); },
   frame() {
-    const far = camera.aspect < 0.8 ? 1.5 : camera.aspect < 1.2 ? 1.3 : 1;
-    camera.position.set(0, 4.2 * far, 7.5 * far); camera.lookAt(0, 0.4 + (camera.aspect < 0.8 ? -1.6 : 0), 0);
+    const box = new THREE.Box3();
+    this.pads.forEach((p) => box.expandByObject(p));
+    this.animals.forEach((a) => box.expandByObject(a.m.root));
+    box.max.y += 0.7;   // 動物會跳起來
+    fitAbovePanel($('mem-ui'), box, [0, 4.2, 7.5]);
   },
   enter() {
     $('b-home').hidden = false; $('mem-ui').hidden = false;
@@ -1903,8 +1910,9 @@ const Pattern = {
   },
   slotX(k, n) { return (k - n / 2) * 1.3; },
   frame() {
-    const far = camera.aspect < 0.8 ? 2.1 : camera.aspect < 1.2 ? 1.4 : 1;
-    camera.position.set(0, 4.5 * far, 7 * far); camera.lookAt(0, 0.4 + (camera.aspect < 0.8 ? -1.6 : 0), 0);
+    // 題目是輸送帶中段排好的東西（最多 6 個加上「?」那格）；「規則換了！」要看到左右兩個箱子
+    const half = this.mode === 'sort' ? 5.6 : 4.6;
+    fitAbovePanel($('pat-ui'), new THREE.Box3(new THREE.Vector3(-half, 0.3, -0.9), new THREE.Vector3(half, 1.7, 0.9)), [0, 4.5, 7]);
   },
   enter() {
     $('b-home').hidden = false; $('pat-ui').hidden = false;
@@ -1918,6 +1926,7 @@ const Pattern = {
     $('pat-mode').innerHTML = [['next', '🔢 找下一個'], ['sort', '🔀 規則換了！']].map(([m, l]) => `<button data-pm="${m}" class="${this.mode === m ? 'on' : ''}">${l}</button>`).join('');
     $('pat-mode').querySelectorAll('button').forEach((b) => b.onclick = () => { Sound.play('click'); this.startMode(b.dataset.pm); });
     $('pat-rule').hidden = mode !== 'sort';
+    this.frame();   // 兩種玩法要看的範圍不一樣
     if (mode === 'sort') { this.sortStart(); return; }
     this.level = clamp(Save.d.pattern.level || 1, 1, 9);
     this.q = 0; this.results = []; this.streak = 0; this.wrongStreak = 0; this.total = 8;
@@ -2084,8 +2093,10 @@ const GoNoGo = {
   },
   later(fn, s) { this.tasks.push({ fn, s }); },
   frame() {
-    const far = camera.aspect < 0.8 ? 1.5 : camera.aspect < 1.2 ? 1.3 : 1;
-    camera.position.set(0, 3.6 * far, 7.2 * far); camera.lookAt(0, 0.7 + (camera.aspect < 0.8 ? -1.4 : 0), 0);
+    // 紅綠燈＋中間的舞台（貓咪、狐狸跳出來的地方）
+    const box = new THREE.Box3().setFromObject(this.light);
+    box.expandByPoint(new THREE.Vector3(-1.1, 0.2, -0.6)).expandByPoint(new THREE.Vector3(1.1, 1.7, 1.2));
+    fitAbovePanel($('gng-ui'), box, [0, 3.6, 7.2]);
   },
   enter() {
     $('b-home').hidden = false; $('gng-ui').hidden = false;
@@ -2250,21 +2261,38 @@ function silhouetteSVG(set) {
   }
   return `<svg viewBox="0 0 ${size} ${size}" width="72" height="72" aria-hidden="true">${rects}</svg>`;
 }
-// 讓可以轉動的 3D 題目整個落在「上方標題列」和「下方作答面板」之間的空白處（影子偵探、方塊建築師共用）：
-// 用 setViewOffset 把畫面中心往上移，再依可見高度算鏡頭距離，手機直式也不會被作答面板蓋住。
-// needH／needW：題目在世界座標大約佔多高、多寬；離開場景時要 camera.clearViewOffset()
-function fitAbovePanel(panel, { needH, needW, target, dir }) {
+// 讓題目（3D 物體的包圍盒 box）整個落在「上方標題列」和「下方作答面板」之間的空白處，孩子不用自己拉遠。
+// 做法：用 setViewOffset 把畫面中心移到空白處的中間，再把包圍盒的 8 個角投影到螢幕上，
+// 反覆調整鏡頭距離和上下位置，直到題目剛好填滿空白處的 9 成。
+// 每次出新題目、作答面板變高變矮、轉手機方向時都要重算；離開場景時 App.go 會清掉 setViewOffset。
+// dir：鏡頭從哪個方向看；orbit：這個場景可以轉動（影子偵探、方塊建築師），要一起設定 OrbitControls；
+// keepDir：保留孩子目前轉到的角度（面板高度改變時用，不要把孩子轉好的角度轉回去）
+function fitAbovePanel(panel, box, dir, { orbit = false, keepDir = false, fill = 0.9 } = {}) {
+  const w = innerWidth, h = innerHeight, pad = 12;
   // 上方標題列在手機上會折成兩排（今日任務那排），所以量裡面按鈕實際最低到哪
   const bars = [...$('topbar').querySelectorAll('*')].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().bottom);
-  const w = innerWidth, h = innerHeight, top = Math.max(60, ...bars) + 8, bottom = panel && !panel.hidden ? panel.offsetHeight + 24 : 0;
-  const visH = Math.max(120, h - top - bottom), shift = Math.round((bottom - top) / 2);
+  const top = Math.max(56, ...bars) + pad;
+  const bottom = panel && !panel.hidden ? panel.getBoundingClientRect().top - pad : h - pad;
+  const visH = Math.max(80, bottom - top), visW = w - pad * 2, midY = top + visH / 2;
+  const center = box.getCenter(new THREE.Vector3());
+  const n = keepDir && orbit ? camera.position.clone().sub(controls.target).normalize() : new THREE.Vector3(...dir).normalize();
+  const corners = [];
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+  let shift = Math.round(h / 2 - midY), d = box.getSize(new THREE.Vector3()).length() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  for (let i = 0; i < 6; i++) {
+    camera.setViewOffset(w, h, 0, shift, w, h);
+    camera.position.copy(center).addScaledVector(n, d); camera.lookAt(center); camera.updateMatrixWorld();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const c of corners) {
+      const v = c.clone().project(camera), sx = ((v.x + 1) / 2) * w, sy = ((1 - v.y) / 2) * h;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    d *= Math.max((x1 - x0) / (visW * fill), (y1 - y0) / (visH * fill));   // 投影出來的大小大約跟距離成反比
+    shift += Math.round((y0 + y1) / 2 - midY);                              // 題目的中心對齊空白處的中心
+  }
   camera.setViewOffset(w, h, 0, shift, w, h);
-  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const d = Math.max(needH / (2 * half * (visH / h)), needW / (2 * half * camera.aspect));
-  controls.minDistance = Math.min(4.5, d * 0.7); controls.maxDistance = Math.max(11, d * 1.4);
-  controls.target.set(...target);
-  camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...dir).normalize(), d);
-  controls.update();
+  camera.position.copy(center).addScaledVector(n, d); camera.lookAt(center);
+  if (orbit) { controls.target.copy(center); controls.minDistance = d * 0.7; controls.maxDistance = d * 1.8; controls.update(); }
 }
 const SHADOW_VIEW_NAME = { front: '正面', side: '右邊', top: '上面' };
 // 「👀 從這邊看」標記放的位置（積木外面一點），讓孩子轉動畫面後還知道正面／右邊／上面在哪
@@ -2288,7 +2316,7 @@ const Shadow = {
     const S = this.scene;
     S.background = new THREE.Color('#12324a');
     addLights(S, '#dfeeff');
-    mesh(boxGeo(3.3, 0.3, 3.3), mat('#2e4f66'), 0, -0.6, 0, S);
+    this.floor = mesh(boxGeo(3.3, 0.3, 3.3), mat('#2e4f66'), 0, -0.6, 0, S);
     // 3×3 地板格子，跟選項的 3×3 影子格一一對應
     for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) mesh(boxGeo(0.92, 0.02, 0.92), mat((x + z) % 2 ? '#3d6681' : '#4a7894'), x, -0.44, z, S);
     this.group = new THREE.Group(); S.add(this.group);
@@ -2313,7 +2341,12 @@ const Shadow = {
     this.start();
     this.frame();   // 題目和選項排好之後才量得到下方面板的高度
   },
-  frame() { fitAbovePanel($('shadow-ui'), { needH: 4.6, needW: 4.4, target: [0, 1, 0], dir: [0.8, 1.6, 7.6] }); },   // 積木＋地板＋👀 標記的範圍
+  // 積木＋地板＋這一題的 👀 標記都要看得到（9～10 歲不能隨便轉，標記跑出畫面就不知道從哪邊看）
+  frame(keepDir = false) {
+    const box = new THREE.Box3().setFromObject(this.floor).expandByObject(this.group);
+    for (const sp of Object.values(this.eyes)) if (sp.visible) box.expandByObject(sp);
+    fitAbovePanel($('shadow-ui'), box, [0.8, 1.6, 7.6], { orbit: true, keepDir });
+  },
   exit() {
     $('shadow-ui').hidden = true;
     camera.clearViewOffset();
@@ -2342,6 +2375,7 @@ const Shadow = {
     this.renderDots();
     if (this.age === '9-10') { controls.minAzimuthAngle = -0.7; controls.maxAzimuthAngle = 0.7; }
     else { controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; }
+    if (App.mode === 'shadow') this.frame();   // 每一題積木大小不同，重新擺到面板上方
   },
   renderDots() { $('shadow-dots').innerHTML = Array.from({ length: this.total || 8 }, (_, k) => `<i class="${this.results[k] === true ? 'ok' : this.results[k] === false ? 'miss' : k === this.q ? 'now' : ''}"></i>`).join(''); },
   choose(k, btn) {
@@ -2431,7 +2465,7 @@ const BlockGame = {
     const S = this.scene;
     S.background = new THREE.Color('#f3e6c8');
     addLights(S, '#fff4df');
-    mesh(boxGeo(3.2, 0.3, 3.2), mat('#c89050'), 0, -0.6, 0, S);
+    this.floor = mesh(boxGeo(3.2, 0.3, 3.2), mat('#c89050'), 0, -0.6, 0, S);
     S.add(this.group);
     $('blk-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) this.tapCell(+b.dataset.c); });
     $('blk-check').onclick = () => this.check();
@@ -2476,8 +2510,12 @@ const BlockGame = {
     this.renderDots();
     this.frame();   // 面板內容排好之後才量得到高度（第 2、3 階段多了圖，面板比較高）
   },
-  // 模型落在標題列和作答面板之間；模型範圍約寬 2.7、高 2.9，加上地板
-  frame() { fitAbovePanel($('blk-ui'), { needH: 4.2, needW: 4.2, target: [0, 1.1, 0], dir: [2.8, 1.9, 5.4] }); },
+  // 模型＋地板落在標題列和作答面板之間（第 2、3 階段沒有模型，只看得到地板）
+  frame(keepDir = false) {
+    const box = new THREE.Box3().setFromObject(this.floor);
+    if (this.group.children.length) box.expandByObject(this.group); else box.expandByPoint(new THREE.Vector3(0, 1, 0));
+    fitAbovePanel($('blk-ui'), box, [2.8, 1.9, 5.4], { orbit: true, keepDir });
+  },
   buildTarget(h) {
     const palette = ['#ff9a5c', '#ffd23f', '#7ad1ff', '#8a5cff', '#6cd97a'];
     for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) for (let y = 0; y < h[z][x]; y++) {
@@ -2845,6 +2883,8 @@ const App = {
     Voice.stop();
     $('modal').hidden = true;
     SCENES[this.mode].exit && SCENES[this.mode].exit();
+    camera.clearViewOffset();   // 每個場景自己決定要不要把畫面中心移到作答面板上方
+    lastPanelH = {};
     this.mode = mode;
     $('b-home').hidden = mode === 'hub';
     $('game-title').hidden = mode === 'hub';
@@ -3332,6 +3372,23 @@ addEventListener('keydown', (e) => {
   else if (App.mode !== 'hub') App.go('hub');
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) Save.put(); });
+// 作答面板變高或變矮時（例如程式卡越排越多、題目文字換行），重新把題目擺到面板上方；
+// 可以轉動的場景保留孩子目前轉到的角度
+let lastPanelH = {};
+if ('ResizeObserver' in window) {
+  let pending = false;
+  const panelObserver = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const e of entries) {
+      const id = e.target.id, hgt = Math.round(e.target.getBoundingClientRect().height);
+      if (Math.abs(hgt - (lastPanelH[id] ?? -999)) >= 4) { lastPanelH[id] = hgt; changed = true; }
+    }
+    if (!changed || pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; const S = SCENES[App.mode]; if (App.mode !== 'hub' && S.frame) S.frame(true); });
+  });
+  ['code-ui', 'mem-ui', 'pat-ui', 'gng-ui', 'shadow-ui', 'blk-ui'].forEach((id) => panelObserver.observe($(id)));
+}
 
 resize();
 Hub.init(); Code.init(); Memory.init(); Pattern.init(); GoNoGo.init(); Shadow.init(); BlockGame.init(); ScaleGame.init(); Parent.init();
