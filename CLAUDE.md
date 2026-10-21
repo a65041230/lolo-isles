@@ -21,6 +21,8 @@
 - 不用 Sketchfab 上非商用授權的模型；場景材質優先 Poly Haven（CC0）。
 
 ## 開發
-- 沿用腦力小島 1.0 的技術：Three.js r128（升級評估中，見 `docs/TECH.md` T1）、單一 HTML 程式＋`assets/` 素材、Capacitor 打包。
+- 沿用腦力小島 1.0 的技術：Three.js r128（升級評估中，見 `docs/TECH.md` T1）、建置成單一 HTML＋`assets/` 素材、Capacitor 打包。
+- 原始碼在 `game/src/`：**先看 `game/src/manifest.txt` 找檔案**，只讀相關的檔。新增檔案要加進 manifest（順序＝全域變數的定義順序）。`game/lolo-isles.html` 是建置結果，不要直接改。
+- 改完：`python tools/build_app.py --assemble-only` 組合、`node --test "tests/*.test.mjs"` 跑測試；發布前 `python tools/release.py`。
 - 測試用 Playwright MCP（真的跑動畫）；查 three.js／Capacitor 文件用 Context7。
 - 部署到公開網址、push、建立新的雲端資源之前，先取得使用者同意。

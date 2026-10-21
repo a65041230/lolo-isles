@@ -25,24 +25,25 @@ App（路由）── SCENES = { hub, code, memory, pattern, gonogo, shadow, bui
 
 ## 2. 改版後的結構
 
-### 2.1 原始碼拆檔，建置時組回單一 HTML（**待決定 T7**）
+### 2.1 原始碼拆檔，建置時組回單一 HTML（✅ 完成，specs/011，2026-10-21）
 
 ```
 game/src/
-  index.html              DOM 骨架（面板、彈窗）
+  index.html      DOM 骨架；/*@STYLE*/、/*@SCRIPT*/ 兩個記號
   style.css
-  core/   util.js  save.js  audio.js  voice.js  router.js  loop.js
-  world/  map.js（九宮地圖）  islands.js（各島主題、地標）
-  chars/  character.js（載入 GLB、表情、動作）  lolo.js  buddies.js
-  games/  code.js  memory.js  pattern.js  gonogo.js  shadow.js  build.js  scale.js  tangram.js
-  logic/  純函式：出題、解題、計分（可以在 Node 裡測試）
-  parent/ parent.js  setup.js  report.js
-  manifest.txt            組合順序
+  manifest.txt    組合順序（＝原本單一檔案的順序，全域變數的定義順序不能變）
+  core/    util  save  catalog  audio  voice  engine  fit  daily  app  who  loop
+  chars/   voxel（1.0 的方塊動物、洛洛、燈塔）
+  world/   decor  hub  story
+  logic/   code  pattern  shadow  build   ← 純函式：出題、解題、判定（Node 測試）
+  games/   code  memory  pattern  gonogo  shadow  build  scale   ← 場景與畫面
+  parent/  cards  parent  setup  shop
 ```
 
-- `tools/build_app.py` 照 `manifest.txt` 的順序，把檔案串成一個 `<script>`、一個 `<style>`，輸出 `game/lolo-isles.html`（給 Artifact 用的片段）和 `app/www/index.html`。
-- 仍然是 r128 非模組版、全域變數，**不需要 npm 或打包工具**；串起來的結果和現在的單一檔案是同一種東西。
-- 純邏輯檔結尾加一行 `if (typeof module !== 'undefined') module.exports = {…}`，瀏覽器裡沒有作用，Node 測試可以直接 `require`。
+- `tools/build_app.py` 照 `manifest.txt` 把 `style.css` 放進 `/*@STYLE*/`、其餘 `.js` 串起來放進 `/*@SCRIPT*/`，輸出 `game/lolo-isles.html`（不進 Git），再做離線化輸出 `app/www/index.html`。`src/` 裡有檔案沒列進 manifest 會報錯。
+- 仍然是 r128 非模組版、全域變數，**不需要 npm 或打包工具**。
+- 測試**不改遊戲程式**：`tests/load.mjs` 用 Node 內建的 `vm` 把需要的原始檔串起來執行，最後接一行把要測的名字回傳（頂層的 `const` 不會掛到全域）。原本規劃的 `module.exports` 不用了。
+- 之後的新模組（002 角色、007 九宮地圖、008 章節）照這個結構加：純邏輯放 `logic/`、畫面放 `games/` 或 `world/`。
 
 | 好處 | 代價 |
 |---|---|

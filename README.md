@@ -2,7 +2,7 @@
 
 給台灣 5～10 歲孩子的 3D 腦力冒險：跟著老海龜洛洛，點亮九宮格上的九座島，每座島練一種能力。沒有廣告、不收集孩子資料，家長看得到孩子在練什麼。
 
-目前狀態：**規劃中，還沒開始實作**。進度見 [`PROGRESS.md`](PROGRESS.md)。
+目前狀態：**階段 1 進行中**（1.0 程式已搬過來、拆成模組並有自動測試）。進度見 [`PROGRESS.md`](PROGRESS.md)。
 
 ## 文件
 - [`docs/SPEC.md`](docs/SPEC.md)：要做成什麼樣子（IP、遊戲結構、免費與 Plus、畫面、合規）
@@ -20,9 +20,16 @@
 - [`CLAUDE.md`](CLAUDE.md)：給開發工作階段的專案規則
 
 ## 檔案位置
-- `game/lolo-isles.html`：遊戲主程式（給 Artifact 用的片段格式，沒有 doctype；要開來玩請用建置後的版本）
+- `game/src/`：遊戲原始碼，分成 `core/`（存檔、聲音、3D 引擎、主迴圈）、`logic/`（出題、解題、判定的純函式）、`games/`（各遊戲的場景）、`world/`、`chars/`、`parent/`。**組合順序在 `game/src/manifest.txt`**，新增檔案要加進去。
+- `game/lolo-isles.html`：建置結果（由 `game/src/` 組合，不進 Git；給 Artifact 用的片段格式）
 - `game/voice/`：配音；`game/assets/`：之後的 3D、圖片素材
-- `tools/`：`check.py`（檢查）、`build_app.py`（建置離線版到 `app/www/`）、`release.py`（檢查＋建置＋檢查，不部署）
+- `tools/`：`build_app.py`（組合＋建置離線版到 `app/www/`；`--assemble-only` 只組合）、`check.py`（檢查）、`release.py`（組合＋檢查＋建置＋檢查，不部署）
+- `tests/`：純邏輯的自動測試（Node 內建，不用安裝套件）；`tests/playwright/`：給 Playwright MCP 跑的瀏覽器檢查
+
+## 測試
+```bash
+node --test "tests/*.test.mjs"
+```
 
 ## 本機預覽（電腦和手機）
 先建置：

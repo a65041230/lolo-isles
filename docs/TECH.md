@@ -19,13 +19,13 @@
 
 ## 2. 新專案的做法
 
-- **程式**：仍是一個 HTML 檔 `game/lolo-isles.html`；**素材放在旁邊**：配音 `game/voice/`、3D 和圖片 `game/assets/`，用到才載入。1.0 的配音已經這樣做，現在只是把 3D 和圖片也比照辦理。AI 原始檔和來源紀錄放根目錄的 `assets/`（不上線）。
+- **程式**：原始碼在 `game/src/`（照 `manifest.txt` 的順序組合，T7／specs/011），建置出一個 HTML 檔 `game/lolo-isles.html`（建置結果，不進 Git）；**素材放在旁邊**：配音 `game/voice/`、3D 和圖片 `game/assets/`，用到才載入。1.0 的配音已經這樣做，現在只是把 3D 和圖片也比照辦理。AI 原始檔和來源紀錄放根目錄的 `assets/`（不上線）。
 - **建置與預覽**：`python tools/release.py`（檢查＋建置＋檢查，不部署）；預覽方式見 README。建置結果基準（2026-10-20）：`index.html` 223 KB，加上 three.js、字型約 1.2 MB；配音另外 5.9 MB。
 - **3D 檔格式**：glTF 2.0 二進位檔（`.glb`）。尺寸、面數、命名見 `docs/ART.md` 第 4 節。
 - **首次載入 ≤ 3 MB**（SPEC 9）：包含程式、three.js、字型、洛洛和孩子選的好朋友。其他夥伴、各島素材、配音，進入時才載入。
 - **存檔**：鍵名前綴改成 `lolo-isles:`；存檔裡加 `schemaVersion`（存檔格式的版本號），之後改格式都要寫換算程式並測試。
 - **收費**：章節設定集中在一個表；MVP 期間第 1～2 章免費（SPEC 8.2.1），用一個設定切換。
-- **測試**：`tools/check.py`＋Playwright MCP（真的跑動畫、截圖）。內建瀏覽器的窗格隱藏時，動畫不會跑。
+- **測試**：`tools/check.py`＋純邏輯的 `node --test "tests/*.test.mjs"`（只用 Node 內建模組）＋Playwright MCP（真的跑動畫、截圖；`tests/playwright/smoke.js` 跑主畫面和 7 個遊戲）。內建瀏覽器的窗格隱藏時，動畫不會跑。
 - **部署**：還沒有部署目標；`release.py` 先拿掉部署網址，要部署前先問使用者。
 - **不加任何第三方 SDK**；外部網址只允許 three.js 和字型的 CDN（離線版要全部放在本機）。
 
@@ -39,6 +39,6 @@
 | T4 | 部署目標和網址 | 待定（部署前問使用者） | |
 | T5 | 1.0 的存檔要不要換算 | ✅ 不換算（D9） | 新專案的存檔從頭開始 |
 | T6 | Magnific 原始檔要不要進 Git | 待定（第一次生成時決定） | 檔案大的話，改用本機備份或 Git LFS（Git 的大檔案擴充） |
-| T7 | 原始碼拆成多個檔案、建置時組回單一 HTML | ✅ 要做（使用者 2026-10-20） | 每次接手只讀相關的檔案、純邏輯可以自動測試；輸出仍是單一 HTML、r128 非模組版。設計見 `docs/ARCHITECTURE.md` 2.1，規格見 `specs/011-source-split` |
+| T7 | 原始碼拆成多個檔案、建置時組回單一 HTML | ✅ 完成（specs/011，2026-10-21） | 每次接手只讀相關的檔案、純邏輯可以自動測試；輸出仍是單一 HTML、r128 非模組版。設計見 `docs/ARCHITECTURE.md` 2.1，規格見 `specs/011-source-split` |
 
 改版的整體架構（章節介面、角色模組、九宮地圖、存檔 v3、測試、效能預算）見 `docs/ARCHITECTURE.md`；1.0 程式碼的問題清單見 `docs/CODE-REVIEW.md`。

@@ -58,7 +58,7 @@ tests/
 ```
 
 - 需要 `THREE` 或 DOM 的程式不測（沙盒裡給最小的假物件就好）；那部分由 Playwright 驗。
-- 指令：`node --test tests/`（Node 24 內建，不用安裝套件）。
+- 指令：`node --test "tests/*.test.mjs"`（Node 24 內建，不用安裝套件；直接給資料夾在 Windows 上會被當成檔案）。
 
 ## 5. 資料與存檔
 不變（同一個 `lolo-isles:` 前綴、`v: 3`）。AC-6 會驗證拆檔前建立的存檔，拆檔後讀得到。
