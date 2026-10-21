@@ -17,7 +17,7 @@
 
 ## 下一步
 1. **使用者**：手機連家裡 Wi-Fi，打開 `http://192.168.0.10:8123` 玩一題（001 的 AC-5）。預覽伺服器怎麼開見 README。
-2. **使用者**：看 `docs/ENGAGEMENT-PLAN.md`（吸引力與親子互動）、`docs/CREATIVE-STUDIO.md`（創作工作坊）、`docs/GROWTH-PROFILE.md`（成長、興趣地圖、邏輯 × 創意）、`docs/ANIMAL-ALBUM.md`（動物圖鑑），決定 D12～D25、D27～D32（D26 已決定）。
+2. **使用者**：看 `docs/ENGAGEMENT-PLAN.md`（吸引力與親子互動）、`docs/CREATIVE-STUDIO.md`（創作工作坊）、`docs/GROWTH-PROFILE.md`（成長、興趣地圖、邏輯 × 創意）、`docs/ANIMAL-ALBUM.md`（動物圖鑑），決定 D12～D25、D27～D35（D26 已決定）。
 3. **使用者**：用手機聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些、要改哪些（`specs/012-music` 的 Q1～Q4）。
 4. **使用者**：確認 `specs/011-source-split` 的 Q1、Q2；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
 5. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
@@ -77,3 +77,4 @@
 - 使用者要求補充創作類玩法、用來評估孩子的興趣、成長曲線、多元概念、左右腦 → 寫 `docs/GROWTH-PROFILE.md`：九宮能力圖（九座島＝九種能力，中間是創作與表達）、興趣地圖（七個面向，只看主動選擇的行為）、只跟自己比的成長曲線、資料要從存檔第 3 版開始記；「左右腦訓練」是大腦迷思且違反紅線 → 建議改成「解題 × 創作」的平衡＋真正的「分辨左右」練習（D23～D26）。創作玩具擴充到 12 種（CREATIVE-STUDIO 第 7 節）。只規劃，未實作。
 - 使用者提議動物圖鑑（解鎖、互動、動物特長）→ 寫 `docs/ANIMAL-ALBUM.md`：寶物卡改成動物圖鑑卡（每島 9 隻、共 72 張）、真實特長當遊戲幫手（給提示不給答案）、8 種互動模板控制成本、只增不減的友好度、六種解鎖方式＋「我真的看過」家長確認章（D27～D30）。
 - 使用者決定 D26：不用「左右腦訓練」，但要清楚區分邏輯和創意兩個區塊、家長一看就懂 → GROWTH-PROFILE 6.2：孩子一層、家長一層的雙層設計；每座島「一個邏輯遊戲＋一個創意玩具」（新增花布設計，創作玩具共 13 種）；家長端用「🧩 邏輯」海藍、「🎨 創意」珊瑚橘；今日任務固定 2 邏輯＋1 創意；一頁看完的家長報告（D31、D32）。
+- 使用者問怎麼讓孩子看到真實動物昆蟲 → 查證：台北市立動物園開放資料只開放文字（照片、聲音、影片不在開放範圍）；iNaturalist 預設 CC BY-NC（不能商用）。寫進 ANIMAL-ALBUM 8.5：卡通正面＋「看真的」背面、照片來源優先順序（Wikimedia Commons → CC0／CC BY → 機構授權 → 購買）、不用 AI 擬真圖、物種對照 TaiCOL、挑過的照片、出處標示、用 Wikimedia Commons API 自動找照片當使用者的 Python 練習（D33～D35）。

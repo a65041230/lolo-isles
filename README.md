@@ -15,7 +15,7 @@
 - [`docs/ENGAGEMENT-PLAN.md`](docs/ENGAGEMENT-PLAN.md)：讓孩子想玩、家長想要的企劃（親子互動模式、D12～D18）
 - [`docs/CREATIVE-STUDIO.md`](docs/CREATIVE-STUDIO.md)：創作工作坊（彩沙畫等 13 種創作玩具）企劃（D19～D22）
 - [`docs/GROWTH-PROFILE.md`](docs/GROWTH-PROFILE.md)：九宮能力圖、興趣地圖、成長曲線、🧩 邏輯 × 🎨 創意兩大區塊（D23～D26、D31、D32）
-- [`docs/ANIMAL-ALBUM.md`](docs/ANIMAL-ALBUM.md)：島上動物圖鑑（解鎖、特長、互動）（D27～D30）
+- [`docs/ANIMAL-ALBUM.md`](docs/ANIMAL-ALBUM.md)：島上動物圖鑑（解鎖、特長、互動、看真的照片）（D27～D30、D33～D35）
 - [`specs/README.md`](specs/README.md)：規格驅動開發的流程與範本
 - [`CLAUDE.md`](CLAUDE.md)：給開發工作階段的專案規則
 
