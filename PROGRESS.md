@@ -16,11 +16,10 @@
 3. 不重複讀大檔案；1.0 的細節需要時再查 1.0 的 `PROGRESS.md`。
 
 ## 下一步
-1. **使用者**：手機連家裡 Wi-Fi，打開 `http://192.168.0.10:8123` 玩一題（001 的 AC-5）。預覽伺服器怎麼開見 README。
-2. **使用者**：看 `docs/ENGAGEMENT-PLAN.md`（吸引力與親子互動）、`docs/CREATIVE-STUDIO.md`（創作工作坊）、`docs/GROWTH-PROFILE.md`（成長、興趣地圖、邏輯 × 創意）、`docs/ANIMAL-ALBUM.md`（動物圖鑑），決定 D12～D25、D27～D35（D26 已決定）。
-3. **使用者**：用手機聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些、要改哪些（`specs/012-music` 的 Q1～Q4）。
-4. **使用者**：確認 `specs/011-source-split` 的 Q1、Q2；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
-5. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
+1. **使用者**：寫找照片的 Python 程式（`tools/photo_finder/TASK.md`，D35）。
+2. **使用者**：連上 Gmail 後，提供署名，由 Claude 寄出照片授權信（`docs/letters/photo-permission.md`；收件信箱要先從各單位官網查證）。
+3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
+4. **Claude**：011 原始碼拆檔（規格和計畫已確認，照 `specs/011-source-split/tasks.md`）。
 
 ## 階段 1 任務
 狀態：⬜ 未開始　🟨 進行中　✅ 完成　⛔ 卡住
@@ -79,3 +78,4 @@
 - 使用者決定 D26：不用「左右腦訓練」，但要清楚區分邏輯和創意兩個區塊、家長一看就懂 → GROWTH-PROFILE 6.2：孩子一層、家長一層的雙層設計；每座島「一個邏輯遊戲＋一個創意玩具」（新增花布設計，創作玩具共 13 種）；家長端用「🧩 邏輯」海藍、「🎨 創意」珊瑚橘；今日任務固定 2 邏輯＋1 創意；一頁看完的家長報告（D31、D32）。
 - 使用者問怎麼讓孩子看到真實動物昆蟲 → 查證：台北市立動物園開放資料只開放文字（照片、聲音、影片不在開放範圍）；iNaturalist 預設 CC BY-NC（不能商用）。寫進 ANIMAL-ALBUM 8.5：卡通正面＋「看真的」背面、照片來源優先順序（Wikimedia Commons → CC0／CC BY → 機構授權 → 購買）、不用 AI 擬真圖、物種對照 TaiCOL、挑過的照片、出處標示、用 Wikimedia Commons API 自動找照片當使用者的 Python 練習（D33～D35）。
 - 使用者要求查三類照片來源 → 查證：台灣教育類圖鑑（TaiEOL、TBN、教育雲）授權逐張不同、多數不能商用；Magnific 付費方案的 AI 生成內容可商用、可當主要畫面，但圖庫素材在 App 裡只能當次要元素、不能用在標誌；Wikimedia Commons 只收可商用的自由授權，最安全。更新 ANIMAL-ALBUM 8.5、ART 第 11 節、PM-REVIEW 4.4（原本 UNKNOWN 的 Magnific 授權已查證）。
+- 使用者回覆「按照建議」：D12～D35、011 的 Q1～Q2、002 的 Q1～Q5 全部照建議（配樂要試聽，還沒定）。整併進 SPEC v0.3（第 13.1 節）和 PLAN v0.3（G1 前新增 1.8～1.14、階段 3 新增 3.7～3.14、階段 4 新增 4.8～4.11、上架之後）。擬好照片授權信（`docs/letters/photo-permission.md`）；準備 D35 練習題目（`tools/photo_finder/TASK.md`、`species.csv`，API 已實測）。使用者要求直接寄信、不用審核 → 這個工作階段沒有寄信工具，已顯示 Gmail 連接卡片。

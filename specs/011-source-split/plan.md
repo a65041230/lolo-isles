@@ -1,6 +1,6 @@
 # 技術計畫：原始碼拆檔（specs/011-source-split）
 
-> 狀態：**待使用者確認**（2026-10-20，跟 spec.md 一起確認）
+> 狀態：✅ 已確認（2026-10-21）
 > 依據：spec.md（2026-10-20 初稿）、`docs/TECH.md`、`docs/ARCHITECTURE.md` 2.1
 
 ## 1. 做法摘要
