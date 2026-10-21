@@ -17,7 +17,7 @@
 
 ## 下一步
 1. **使用者**：寫找照片的 Python 程式（`tools/photo_finder/TASK.md`，D35）。
-2. **使用者**：連上 Gmail 後，提供署名，由 Claude 寄出照片授權信（`docs/letters/photo-permission.md`；收件信箱要先從各單位官網查證）。
+2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **Claude**：011 原始碼拆檔（規格和計畫已確認，照 `specs/011-source-split/tasks.md`）。
 
@@ -79,3 +79,4 @@
 - 使用者問怎麼讓孩子看到真實動物昆蟲 → 查證：台北市立動物園開放資料只開放文字（照片、聲音、影片不在開放範圍）；iNaturalist 預設 CC BY-NC（不能商用）。寫進 ANIMAL-ALBUM 8.5：卡通正面＋「看真的」背面、照片來源優先順序（Wikimedia Commons → CC0／CC BY → 機構授權 → 購買）、不用 AI 擬真圖、物種對照 TaiCOL、挑過的照片、出處標示、用 Wikimedia Commons API 自動找照片當使用者的 Python 練習（D33～D35）。
 - 使用者要求查三類照片來源 → 查證：台灣教育類圖鑑（TaiEOL、TBN、教育雲）授權逐張不同、多數不能商用；Magnific 付費方案的 AI 生成內容可商用、可當主要畫面，但圖庫素材在 App 裡只能當次要元素、不能用在標誌；Wikimedia Commons 只收可商用的自由授權，最安全。更新 ANIMAL-ALBUM 8.5、ART 第 11 節、PM-REVIEW 4.4（原本 UNKNOWN 的 Magnific 授權已查證）。
 - 使用者回覆「按照建議」：D12～D35、011 的 Q1～Q2、002 的 Q1～Q5 全部照建議（配樂要試聽，還沒定）。整併進 SPEC v0.3（第 13.1 節）和 PLAN v0.3（G1 前新增 1.8～1.14、階段 3 新增 3.7～3.14、階段 4 新增 4.8～4.11、上架之後）。擬好照片授權信（`docs/letters/photo-permission.md`）；準備 D35 練習題目（`tools/photo_finder/TASK.md`、`species.csv`，API 已實測）。使用者要求直接寄信、不用審核 → 這個工作階段沒有寄信工具，已顯示 Gmail 連接卡片。
+- 使用者連上 Gmail、要 Claude 直接寄信 → 查證四個單位官網：臺北市立動物園（電子郵件諮詢表單）、林業及自然保育署（首長信箱表單，要點確認信）、海生館（諮詢信箱，要 email＋手機簡訊驗證）都沒有公開 email；生物多樣性研究所官網從 Claude 這邊連不上。沒有可用的收件信箱，所以**沒有寄出任何信**。改在 Gmail 建立草稿（寄給自己，署名沈慶隆、聯絡信箱用使用者 Gmail），內含四個表單網址和可貼的全文；信件檔更新寄送方式。
