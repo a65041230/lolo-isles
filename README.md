@@ -12,6 +12,7 @@
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：改版架構（章節介面、角色模組、九宮地圖、存檔 v3、效能預算）
 - [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md)：1.0 程式碼深度審查（問題清單與處理順序）
 - [`docs/PM-REVIEW.md`](docs/PM-REVIEW.md)：產品經理審視與待決定事項（D1～D11）
+- [`docs/ENGAGEMENT-PLAN.md`](docs/ENGAGEMENT-PLAN.md)：讓孩子想玩、家長想要的企劃（親子互動模式、D12～D18）
 - [`specs/README.md`](specs/README.md)：規格驅動開發的流程與範本
 - [`CLAUDE.md`](CLAUDE.md)：給開發工作階段的專案規則
 

@@ -17,9 +17,10 @@
 
 ## 下一步
 1. **使用者**：手機連家裡 Wi-Fi，打開 `http://192.168.0.10:8123` 玩一題（001 的 AC-5）。預覽伺服器怎麼開見 README。
-2. **使用者**：用手機聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些、要改哪些（`specs/012-music` 的 Q1～Q4）。
-3. **使用者**：確認 `specs/011-source-split` 的 Q1、Q2；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
-4. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
+2. **使用者**：看 `docs/ENGAGEMENT-PLAN.md`（吸引力與親子互動企劃），決定 D12～D18。
+3. **使用者**：用手機聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些、要改哪些（`specs/012-music` 的 Q1～Q4）。
+4. **使用者**：確認 `specs/011-source-split` 的 Q1、Q2；確認 `specs/002-lolo-character/spec.md` 的 Q1～Q5。
+5. **Claude**：011 確認後照 `specs/011-source-split/tasks.md` 拆檔。
 
 ## 階段 1 任務
 狀態：⬜ 未開始　🟨 進行中　✅ 完成　⛔ 卡住
@@ -71,3 +72,4 @@
 ### 2026-10-21
 - 使用者發現題目會被作答區蓋住、要拉遠才看得到 → 量測 6 種螢幕尺寸：程式船長最後一關在小手機 100% 被蓋住、影子偵探 9～15%。改成依題目大小自動擺到作答區上方，作答區變高時自動重算；程式船長格數多時只畫下一個空格。重測 72 種組合全部 0%（CODE-REVIEW M12，回歸腳本 `tests/playwright/measure-cover.js`）。
 - 注意：預覽伺服器沒有關快取，手機可能還在用舊版，要重新整理（必要時網址後面加 `?v=2`）。
+- 使用者要求以兒童遊戲經理人的角度規劃吸引力和親子互動（只規劃不實作）→ 從 1.0 程式碼量化：貝殼商店 9 樣共 104 貝殼，約 5～10 天買完；燈塔 7 格幾次就演完；好朋友只能買帽子。寫 `docs/ENGAGEMENT-PLAN.md`：診斷、原則、讓孩子想玩（手感、每日、每週、長期）、8 種親子／朋友互動模式、讓家長想要、合規、優先順序、D12～D18。
