@@ -1,6 +1,8 @@
 .preview/
 .claude/
 app/www/
+# 建置結果：由 game/src/ 組合（specs/011）
+game/lolo-isles.html
 .vercel/
 node_modules/
 Thumbs.db

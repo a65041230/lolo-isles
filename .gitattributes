@@ -1,0 +1,2 @@
+# 原始碼固定用 LF，組合出來的檔案才會和拆檔前逐字相同（specs/011）
+game/src/** text eol=lf

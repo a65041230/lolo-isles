@@ -1,0 +1,33 @@
+# 組合順序：style.css 放進 /*@STYLE*/，其餘 .js 依序串起來放進 /*@SCRIPT*/。
+# 順序就是原本單一檔案的順序（全域變數的定義順序不能變）。新增檔案要加在這裡。
+style.css
+core/util.js
+core/save.js
+core/catalog.js
+core/audio.js
+core/voice.js
+core/engine.js
+chars/voxel.js
+world/decor.js
+world/hub.js
+logic/code.js
+games/code.js
+games/memory.js
+logic/pattern.js
+games/pattern.js
+games/gonogo.js
+logic/shadow.js
+core/fit.js
+games/shadow.js
+logic/build.js
+games/build.js
+games/scale.js
+core/daily.js
+world/story.js
+core/app.js
+parent/cards.js
+parent/parent.js
+parent/setup.js
+parent/shop.js
+core/who.js
+core/loop.js

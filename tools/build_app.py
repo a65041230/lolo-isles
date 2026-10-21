@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""把 game/lolo-isles.html 轉成可包裝成原生 App 的 app/www/index.html。
+"""組合原始碼，再轉成可包裝成原生 App 的 app/www/index.html。
 
-把原本從 cdnjs／jsdelivr／Google Fonts 載入的 three.js、OrbitControls.js、字型
+第一步「組合」：照 game/src/manifest.txt 的順序，把 style.css 放進 index.html 的
+/*@STYLE*/、其餘 .js 串起來放進 /*@SCRIPT*/，寫出 game/lolo-isles.html
+（給 Artifact 用的片段；這是建置結果，不進 Git）。
+
+第二步「離線化」：把原本從 cdnjs／jsdelivr／Google Fonts 載入的 three.js、OrbitControls.js、字型
 全部下載下來放進 app/www/vendor/，並把 index.html 裡的網址改成本機相對路徑。
 這樣包成原生 App 之後，孩子的裝置不會對外連線到任何第三方伺服器。
 
 用法：
-    python tools/build_app.py
+    python tools/build_app.py                  # 組合＋離線化
+    python tools/build_app.py --assemble-only  # 只組合（改完原始碼、要預覽或檢查時）
 
 執行後請用任何靜態伺服器打開 app/www/index.html，在瀏覽器的「網路」分頁確認
 沒有任何外部網址的請求（預覽方式見 README.md）。
@@ -15,11 +20,13 @@ import hashlib
 import json
 import re
 import shutil
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT / "game" / "src"
 SRC_HTML = ROOT / "game" / "lolo-isles.html"
 APP_WWW = ROOT / "app" / "www"
 VOICE_SRC = ROOT / "game" / "voice"     # 預錄配音（從 1.0 搬來；新的配音流程見 specs/006）
@@ -248,7 +255,46 @@ def build_html() -> None:
     print(f"已寫入 {APP_WWW / 'index.html'}")
 
 
+def read_src(rel: str) -> str:
+    # 統一成 LF：Windows 上 Git 可能把檔案換成 CRLF，組出來的結果還是要一樣
+    return (SRC_DIR / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def assemble() -> None:
+    lines = (SRC_DIR / "manifest.txt").read_text(encoding="utf-8").splitlines()
+    order = [s.strip() for s in lines if s.strip() and not s.strip().startswith("#")]
+    errors = []
+    dupes = sorted({f for f in order if order.count(f) > 1})
+    if dupes:
+        errors.append("manifest.txt 有重複的檔案：" + "、".join(dupes))
+    missing = [f for f in order if not (SRC_DIR / f).is_file()]
+    if missing:
+        errors.append("manifest.txt 列了但找不到的檔案：" + "、".join(missing))
+    on_disk = sorted(p.relative_to(SRC_DIR).as_posix() for p in SRC_DIR.rglob("*")
+                     if p.suffix in (".js", ".css"))
+    unlisted = [f for f in on_disk if f not in order]
+    if unlisted:
+        errors.append("game/src/ 裡有檔案沒列在 manifest.txt（要加進去才會組進遊戲）：" + "、".join(unlisted))
+    css = [f for f in order if f.endswith(".css")]
+    if css != ["style.css"]:
+        errors.append(f"manifest.txt 要剛好有一個 style.css，現在是：{css}")
+    if errors:
+        sys.exit("組合失敗：\n- " + "\n- ".join(errors))
+
+    html = read_src("index.html")
+    for mark in ("/*@STYLE*/\n", "/*@SCRIPT*/\n"):
+        if html.count(mark) != 1:
+            sys.exit(f"組合失敗：index.html 裡的 {mark.strip()} 要剛好出現一次")
+    script = "".join(read_src(f) for f in order if f.endswith(".js"))
+    html = html.replace("/*@STYLE*/\n", read_src("style.css")).replace("/*@SCRIPT*/\n", script)
+    SRC_HTML.write_text(html, encoding="utf-8", newline="")
+    print(f"已組合 {len(order)} 個原始檔 → {SRC_HTML.relative_to(ROOT)}（{html.count(chr(10))} 行）")
+
+
 def main() -> None:
+    assemble()
+    if "--assemble-only" in sys.argv[1:]:
+        return
     manifest: list = []
     build_three(manifest)
     build_fonts(manifest)

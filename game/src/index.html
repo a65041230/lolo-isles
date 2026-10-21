@@ -1,0 +1,273 @@
+<title>腦力小島</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+TC:wght@500;700&display=swap">
+<style>
+/*@STYLE*/
+</style>
+
+<canvas id="gl" aria-label="腦力小島的 3D 場景"></canvas>
+
+<header id="topbar">
+  <div class="top-left">
+    <button id="b-home" class="round" aria-label="回小島" hidden>🏠</button>
+    <div id="shells" class="chip" title="貝殼">🐚 <span class="num" id="shell-n">0</span></div>
+    <button id="kid-chip" class="chip" aria-label="換人玩" hidden></button>
+    <div id="game-title" class="chip" hidden></div>
+  </div>
+  <div id="mission" class="chip" title="今日任務"></div>
+  <div class="top-right">
+    <button id="b-sound" class="round" aria-label="聲音開關">🔊</button>
+    <button id="b-parent" class="round" aria-label="家長專區">👪</button>
+  </div>
+</header>
+
+<div id="bubbles"></div>
+<button id="b-build" class="btn sun" hidden>🏗️ 蓋我的小島</button>
+
+<!-- 用貝殼建設小島 -->
+<div id="build" class="sheet" hidden>
+  <div class="card">
+    <h2>🏗️ 蓋我的小島</h2>
+    <p class="lede">用玩遊戲得到的貝殼，把小島變漂亮！</p>
+    <div class="shop" id="shop"></div>
+    <div class="row-btns" style="justify-content:center;margin-top:14px"><button class="btn" id="build-close">關閉</button></div>
+  </div>
+</div>
+<div id="qmark" hidden>?</div>
+
+<!-- 程式船長：選關 -->
+<div id="code-select" class="sheet" hidden>
+  <div class="card">
+    <h2>⚓ 程式船長</h2>
+    <p class="lede">排好指令卡，讓小船開到燈塔！</p>
+    <div id="code-stages"></div>
+  </div>
+</div>
+<!-- 程式船長：遊戲面板 -->
+<section id="code-ui" class="panel card" hidden>
+  <p class="say" id="code-say"></p>
+  <div class="program" id="program" aria-label="我的程式"></div>
+  <div class="code-row">
+    <div class="palette" id="palette">
+      <button class="ccard F" data-cmd="F" aria-label="前進">⬆️<span>前進</span></button>
+      <button class="ccard L" data-cmd="L" aria-label="左轉">↩️<span>左轉</span></button>
+      <button class="ccard R" data-cmd="R" aria-label="右轉">↪️<span>右轉</span></button>
+      <button class="ccard P" data-cmd="P" aria-label="重複" id="card-repeat">🔁<span>重複</span></button>
+    </div>
+    <div class="code-btns">
+      <button class="btn" id="code-undo" aria-label="退回一張">⌫</button>
+      <button class="btn" id="code-clear" aria-label="全部清掉">🗑️</button>
+      <button class="btn primary" id="code-run">▶ 出發</button>
+    </div>
+  </div>
+  <div class="slots" id="code-slots"></div>
+</section>
+
+<!-- 記憶小島 -->
+<section id="mem-ui" class="panel card" hidden>
+  <p class="say" id="mem-say"></p>
+  <div class="pads" id="pads">
+    <button class="pad pad-0" data-i="0" aria-label="貓咪">🐱</button>
+    <button class="pad pad-1" data-i="1" aria-label="狐狸">🦊</button>
+    <button class="pad pad-2" data-i="2" aria-label="海龜">🐢</button>
+    <button class="pad pad-3" data-i="3" aria-label="薩摩耶"></button>
+  </div>
+  <div class="mode" id="mem-mode"></div>
+</section>
+
+<!-- 紅綠燈小貓 -->
+<section id="gng-ui" class="panel card" hidden>
+  <p class="say" id="gng-say"></p>
+  <button class="gng-go" id="gng-go" aria-label="按！看到貓咪就按">👆 按！</button>
+  <div class="gng-prog"><span class="track"><span class="fill" id="gng-bar"></span></span><span class="num" id="gng-count"></span></div>
+</section>
+
+<!-- 規律工廠 -->
+<section id="pat-ui" class="panel card" hidden>
+  <p class="say" id="pat-say"></p>
+  <div class="rule" id="pat-rule" hidden></div>
+  <div class="choices" id="choices"></div>
+  <div class="dots" id="pat-dots"></div>
+  <div class="mode" id="pat-mode"></div>
+</section>
+
+<!-- 影子偵探 -->
+<section id="shadow-ui" class="panel card" hidden>
+  <p class="say" id="shadow-say"></p>
+  <div class="choices" id="shadow-choices"></div>
+  <div class="dots" id="shadow-dots"></div>
+</section>
+
+<!-- 方塊建築師：選階段 -->
+<div id="blk-select" class="sheet" hidden>
+  <div class="card">
+    <h2>🧊 方塊建築師</h2>
+    <p class="lede">照著樣子，把方塊放進格子裡！</p>
+    <div id="blk-stages"></div>
+  </div>
+</div>
+
+<!-- 方塊建築師：遊戲面板 -->
+<section id="blk-ui" class="panel card" hidden>
+  <p class="say" id="blk-say"></p>
+  <div class="views" id="blk-views" hidden></div>
+  <div class="blkgrid" id="blk-grid"></div>
+  <div class="dots" id="blk-dots"></div>
+  <div class="row-btns" style="justify-content:center">
+    <button class="btn" id="blk-reset">清空重來</button>
+    <button class="btn primary" id="blk-check">✅ 完成</button>
+  </div>
+</section>
+
+<!-- 天平小島：選階段 -->
+<div id="scl-select" class="sheet" hidden>
+  <div class="card">
+    <h2>⚖️ 天平小島</h2>
+    <p class="lede">天平會告訴你哪邊比較重！</p>
+    <div id="scl-stages"></div>
+  </div>
+</div>
+
+<!-- 天平小島：遊戲面板 -->
+<section id="scl-ui" class="panel card" hidden>
+  <p class="say" id="scl-say"></p>
+  <div class="scale-wrap" id="scl-scale"></div>
+  <div class="choices" id="scl-pick" hidden></div>
+  <div class="stepper" id="scl-stepper" hidden>
+    <button class="btn stepbtn" id="scl-minus" aria-label="減少一個">➖</button>
+    <span class="num" id="scl-count">0</span>
+    <button class="btn stepbtn" id="scl-plus" aria-label="增加一個">➕</button>
+  </div>
+  <div class="dots" id="scl-dots"></div>
+  <div class="row-btns" style="justify-content:center">
+    <button class="btn primary" id="scl-check" hidden>✅ 完成</button>
+  </div>
+</section>
+
+<!-- 通用彈出視窗 -->
+<div id="modal" class="overlay" hidden>
+  <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div id="m-icon"></div>
+    <h2 id="m-title"></h2>
+    <div id="m-body"></div>
+    <div id="m-actions"></div>
+  </div>
+</div>
+
+<!-- 家長門檻：輸入家長自己設的 4 位數密碼；忘記密碼才用大人的乘法題重設 -->
+<div id="gate" class="overlay" hidden>
+  <div class="card gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <h2 id="gate-title">👪 請爸爸媽媽來</h2>
+    <p id="gate-sub">輸入家長密碼</p>
+    <div id="gate-q"></div>
+    <div id="gate-in"></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="row-btns" style="justify-content:center;margin-top:12px"><button class="btn" id="gate-cancel">取消</button><button class="btn" id="gate-forgot">忘記密碼？</button></div>
+  </div>
+</div>
+
+<!-- 第一次打開：家長導覽 -->
+<div id="setup" class="overlay" hidden>
+  <div class="card setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="steps" id="setup-steps" aria-hidden="true"></div>
+    <div id="setup-body"></div>
+    <div class="setup-nav"><button class="btn" id="setup-back">上一步</button><button class="btn primary" id="setup-next">下一步</button></div>
+  </div>
+</div>
+
+<!-- 誰要玩？／選夥伴 -->
+<div id="who" class="overlay" hidden>
+  <div class="card who-card" role="dialog" aria-modal="true" aria-labelledby="who-title">
+    <h2 id="who-title">誰要玩？</h2>
+    <p id="who-sub"></p>
+    <div class="who-grid" id="who-grid"></div>
+  </div>
+</div>
+
+<!-- 家長專區 -->
+<div id="parent" class="overlay" hidden>
+  <div class="card parent-card" role="dialog" aria-modal="true" aria-labelledby="parent-title">
+    <header><h2 id="parent-title">👪 家長專區</h2><button class="round" id="parent-close" aria-label="關閉">✕</button></header>
+    <section>
+      <h3>孩子</h3>
+      <div id="p-kids"></div>
+      <div class="kid-add">
+        <input id="p-kid-name" maxlength="8" placeholder="暱稱（不用真名）" aria-label="新孩子的暱稱">
+        <div class="seg" id="p-kid-age"></div>
+        <button class="btn" id="p-kid-add">＋ 新增孩子</button>
+      </div>
+    </section>
+    <section>
+      <h3>今天</h3>
+      <p id="p-today"></p>
+      <p>每天可以玩多久（時間到會請孩子休息，正在玩的那一局可以玩完）：</p>
+      <div class="seg" id="p-limit"></div>
+      <p style="margin-top:12px">睡覺時間（這段時間進不了遊戲，到早上 7 點）：</p>
+      <div class="seg" id="p-bed"></div>
+      <label class="toggle" style="background:#eef3fa"><input type="checkbox" id="p-break"> 每玩 15 分鐘，提醒孩子起來動一動、看看遠方</label>
+    </section>
+    <section>
+      <h3>能力進度</h3>
+      <div id="p-skills"></div>
+      <p style="color:var(--muted);font-size:13px">遊戲練的是特定能力（邏輯、記憶、找規律），不是智商分數。</p>
+    </section>
+    <section>
+      <h3>🚦 紅綠燈小貓紀錄</h3>
+      <div id="p-gng"></div>
+      <p style="color:var(--muted);font-size:13px">這是練習紀錄，不是測驗或診斷。反應時間會受睡眠、心情、裝置影響，看好幾天的趨勢比看單次分數準。比起單純變快，「忍住率」提高、反應起伏變小更值得鼓勵。</p>
+    </section>
+    <section id="p-cards-sec">
+      <h3>遊戲說明（家長卡）</h3>
+      <p style="color:var(--muted);font-size:13px">✅ 有研究支持　⚠️ 遊戲裡會進步，能不能延伸到生活和課業，研究結果不一致</p>
+      <div class="pcards" id="p-cards"></div>
+    </section>
+    <section>
+      <h3>家長密碼</h3>
+      <div class="row-btns"><button class="btn" id="p-pin">變更家長密碼</button><button class="btn" id="p-tour">重看家長導覽</button></div>
+    </section>
+    <section id="p-plan">
+      <h3>免費與 Plus</h3>
+      <div class="plans">
+        <div class="plan"><b>免費</b><ul><li>記憶小島、規律工廠、紅綠燈小貓、影子偵探：全部免費</li><li>每個 Plus 遊戲的第 1 階段都能免費試玩</li></ul></div>
+        <div class="plan plus"><b>Plus（規劃中）</b><ul><li>程式船長第 2 階段：用「重複」把程式變短</li><li>方塊建築師、天平小島的進階階段</li><li>之後的新關卡與新遊戲</li></ul></div>
+      </div>
+      <p style="margin-top:10px">Plus 目前<b>還沒有開放購買</b>，這個版本不會向你收任何費用。</p>
+      <p class="toggle" id="p-trial-note" hidden>🎁 試玩期間：Plus 的內容也全部免費開放，不用另外解鎖。</p>
+      <label class="toggle" id="p-preview-row"><input type="checkbox" id="p-preview"> 開發預覽：解鎖全部 Plus 內容（測試用，不收費）</label>
+    </section>
+    <section>
+      <h3>聲音</h3>
+      <label class="toggle" style="background:#eef3fa"><input type="checkbox" id="p-voice"> 用語音念題目</label>
+    </section>
+    <section>
+      <h3>畫面與動態</h3>
+      <label class="toggle" style="background:#eef3fa"><input type="checkbox" id="p-motion"> 減少動態：關掉晃動、閃爍這類比較刺激的畫面效果</label>
+      <label class="toggle" style="background:#eef3fa;margin-top:8px"><input type="checkbox" id="p-shadows"> 開啟陰影（手機比較舊、畫面會頓的話可以關掉）</label>
+    </section>
+    <section>
+      <h3>隱私</h3>
+      <p>沒有廣告、不收集孩子的個人資料（只有暱稱和年齡層），也沒有跟 AI 聊天的功能。遊玩進度只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會一起消失。</p>
+      <div class="row-btns"><button class="btn" id="p-reset">重設目前孩子的進度</button></div>
+    </section>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<div id="start">
+  <div class="card start-card">
+    <span class="ages">5～10 歲</span>
+    <h1>腦力小島</h1>
+    <p>動手排程式、記順序、找規律、練專注。<br>每天完成小島任務，收集貝殼！</p>
+    <p id="start-msg">小島正在浮出海面…</p>
+    <button class="btn primary" id="start-btn" hidden style="font-size:22px;padding:14px 40px">▶ 出發</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*@SCRIPT*/
+</script>

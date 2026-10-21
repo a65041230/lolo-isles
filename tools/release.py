@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""發布前的一鍵流程：檢查 → 建置離線版 → 檢查離線版。
+"""發布前的一鍵流程：組合原始碼 → 檢查 → 建置離線版 → 檢查離線版。
 
 用法：
     python tools/release.py
@@ -25,6 +25,7 @@ def step(title: str, cmd: list) -> None:
 
 def main() -> None:
     py = sys.executable
+    step("組合原始碼 game/src → game/lolo-isles.html", [py, "tools/build_app.py", "--assemble-only"])
     step("檢查網頁版", [py, "tools/check.py"])
     step("建置離線版 app/www", [py, "tools/build_app.py"])
     step("檢查離線版", [py, "tools/check.py", "--app"])
