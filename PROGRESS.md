@@ -20,7 +20,7 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **使用者**：看第 3 版洛洛（`assets/source/lolo/preview-front.png`、`preview-three_quarter.png`、`preview-side.png`）確認外觀，並決定材質要「軟膠微光」（粗糙度 0.55）還是「霧面」（`*-matte.png`，ART 原本的寫法）；之後決定 `docs/ART-REVIEW.md` 第 3 節 A1、A3～A6。
+5. **使用者**：看對比圖 `assets/source/lolo/compare-front.png`、`compare-three_quarter.png`，確認：①第 3.1 版外觀（含烘焙陰影）②不用 ACES ③材質軟膠微光或霧面；之後決定 `docs/ART-REVIEW.md` 第 3 節 A1、A3～A6，以及第 6 節網頁技巧要不要寫成規格。
 6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
@@ -106,7 +106,9 @@
 - 使用者看第一版：「不規則的淡藍色點點、有破碎感、不可愛、翅膀跟身體融在一起」，要 Claude 找 skill 幫忙。已安裝的 skill 沒有 3D 專用的（claude.ai 目錄搜尋 0 筆）→ 用 `prototype` skill（UI 分支）做三種外觀樣品並排渲染（0 點）：A 修 AI 模型、B 程式建模蛋形＋領圈＋木牌、C 程式建模 Q 版圓球＋項鍊牌。樣品程式 `prototypes/lolo-look-variants.prototype.py`（拋棄式，沒有 commit）。
 - 使用者要求重新審視美術設計 → 寫 `docs/ART-REVIEW.md`：試做學到的 5 點、ART 各節要改的 13 項、換成領角鴞的 SPEC 連動 A1～A6（含 Duolingo 綠色貓頭鷹、寶可夢木木梟的撞型風險）。ART.md、SPEC 都還沒改，等使用者決定。
 - 使用者選樣品 **A**，問胸前的牌子是什麼 → 說明是洛書九宮牌（進度條）；用產品經理角度建議「保留，改成好認的井字木牌」，使用者同意，要 Claude 繼續完成並優化。
-- 第 2 版整理腳本（`tools/blender/finish_lolo.py`）：井字木牌（未亮米白小圓、亮起金色點數，各自是節點）、清掉零碎色塊、頂點色柔和邊界、翅膀深色＋淺溝＋自繪圓斑、眼睛底下的身體往內壓。試過表面磨平但會把耳羽和腳磨壞，拿掉。PASS：4,506 面、151.1 KB、24 個節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀等使用者確認：NOT TESTED。
+- 第 2 版整理腳本（`tools/blender/finish_lolo.py`）：井字木牌（未亮米白小圓、亮起金色點數，各自是節點）、清掉零碎色塊、頂點色柔和邊界、翅膀深色＋淺溝＋自繪圓斑、眼睛底下的身體往內壓。試過表面磨平但會把耳羽和腳磨壞，拿掉。PASS：4,506 面、151.1 KB、25 個零件節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀等使用者確認：NOT TESTED。
 - 樣品程式依 prototype skill 保存到分支 `prototype/lolo-look`（用 git plumbing 建立，沒有切換分支），主線刪掉。
-- 使用者看第 2 版：「外表很不圓滑，有辦法做得很有質感嗎」→ 第 3 版：體素重建成 6 萬面密網格、用權重磨平（保護耳羽、腳、尾巴）、減面後借光滑法線；顏色在密網格上分區、邊界磨平，烘成 512 貼圖（比例烘焙＋抗鋸齒）；鳥嘴改成自己做的水滴形；材質粗糙度 0.55（偏離 ART「不反光」，附霧面比較圖待確認）。PASS：4,650 面、224.4 KB、24 個節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀：NOT TESTED（等使用者）。
+- 使用者看第 2 版：「外表很不圓滑，有辦法做得很有質感嗎」→ 第 3 版：體素重建成 6 萬面密網格、用權重磨平（保護耳羽、腳、尾巴）、減面後借光滑法線；顏色在密網格上分區、邊界磨平，烘成 512 貼圖（比例烘焙＋抗鋸齒）；鳥嘴改成自己做的水滴形；材質粗糙度 0.55（偏離 ART「不反光」，附霧面比較圖待確認）。PASS：4,650 面、224.4 KB、25 個零件節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀：NOT TESTED（等使用者）。
 - 使用者請 Claude 反向分析 Threads 上的「雨夜 7-Eleven 街角」WebGL 作品（桌面上的檔案其實是貼文頁面存檔，作品在 rainy-711.shareyourhtml.com）。用內建瀏覽器讀原始碼（單一 142K 字元腳本、1,219 行）：GGX＋Schlick＋Smith 的 PBR、48 盞點光＋4 盞聚光、霓虹燈管的「線光源假反射」、半解析度鏡像畫面做濕地面反射（程式算的雨滴漣漪＋雜訊水窪）、材質全用雜訊在著色器裡算、雨絲／水花／排氣都是頂點著色器粒子；後處理：HDR 16 位元＋4 倍 MSAA → 半解析度 SSAO → 7 層 bloom（Karis 平均）→ 景深 → 暗角 → ACES → 顆粒；依幀時間自動降解析度。作品沒有標授權 → 只學做法，不抄程式碼。使用者問的 GitHub `morluto/rea` 是給二進位檔、App 用的逆向工程代理工具（MIT），分析單一 HTML 用不到。
+- 使用者要在洛洛身上試烘焙陰影（AO）和 ACES 色調、要前後對比：AO 在 Blender 烘好疊進貼圖（0 效能成本）→ 採用；ACES 照 three.js r128 公式套用，米色、白色變灰，曝光＋飽和度微調也救不回 → 建議不用。glb 因 AO 漸層變 377.6 KB → 貼圖改 JPEG，回到 204.5 KB。PASS：4,650 面、25 個零件節點、29 項測試。外觀：NOT TESTED（等使用者）。
+- 使用者問能不能把網頁作品的技巧放進 App → 寫進 `docs/ART-REVIEW.md` 第 6 節（13 項逐一評估：推薦預先烘焙 AO、自動降解析度、微縮模型構圖；不用 ACES、平面反射、自寫 WebGL2）。

@@ -7,7 +7,7 @@ r"""洛洛（領角鴞）模型整理腳本（specs/002-lolo-character/plan.md �
   3. 顏色：讀 AI 貼圖 → 色票 → 搬到密網格、清掉零碎色塊 → 烘成一張 512 貼圖（邊界是平滑曲線）
   4. 去掉 AI 畫的眼睛（塗成臉盤色），鳥嘴改成自己做的水滴形零件
   5. 翅膀：換深一階的顏色、深色描邊、乾淨的圓斑點（都畫在貼圖裡），看得出和身體分開
-  6. 加獨立零件：眼睛、眉毛；臉頰畫在貼圖裡
+  6. 加獨立零件：眼睛、眉毛；臉頰畫在貼圖裡；最後烘焙環境遮蔽（AO）疊進貼圖
   7. 洛書井字木牌（肚子上）：木條分成九格；每格平常是一個小圓，點亮時換成金色點數
   8. 照 ART 第 4 節命名，匯出 .glb，印出面數、檔案大小、節點清單
 
@@ -36,6 +36,14 @@ SRC = os.path.join(REPO, "assets", "source", "lolo", "owl-tripo-p1.glb")
 OUT = os.path.join(REPO, "game", "assets", "chars", "lolo.glb")
 TEX_OUT = os.path.join(REPO, "assets", "source", "lolo", "lolo-body-baked.png")   # 烘焙結果（檢查用；glb 裡已內嵌）
 TEX_SIZE = 512
+TEX_NOAO_OUT = os.path.join(REPO, "assets", "source", "lolo", "lolo-body-baked-noao.png")   # 沒有 AO 的版本（對比用）
+AO_DISTANCE = 0.2         # 環境遮蔽的範圍（洛洛高 1.0）
+AO_SAMPLES = 128          # 烘焙取樣數（越多越不會有雜點）
+AO_STRENGTH = 0.6         # 疊進貼圖的強度：0＝不疊、1＝照算出來的全疊
+# three.js r128 的 ACESFilmicToneMapping（Stephen Hill 的近似，GLSL 的 mat3 是直行，這裡已轉成橫列）
+ACES_IN = [[0.59719, 0.35458, 0.04823], [0.07600, 0.90834, 0.01566], [0.02840, 0.13383, 0.83777]]
+ACES_TUNED = (0.8, 1.15)  # 對比圖第 4 格：ACES 曝光 0.8、飽和度 1.15（補回 ACES 吃掉的顏色）
+ACES_OUT = [[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]]
 
 BODY_TRIS = 3450          # 減面目標（上限 3,800；留給補洞、臉頰、翅膀斑點）
 VOXEL_SIZE = 0.008        # 體素重建的格子大小（洛洛高 1.0 → 約 7～8 萬面的密網格）
@@ -97,6 +105,19 @@ def hex_rgb(h):
 def srgb_to_linear(c):
     c = np.asarray(c, np.float32)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def linear_to_srgb(c):
+    c = np.clip(np.asarray(c, np.float32), 0.0, 1.0)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def aces_r128(c, exposure=1.0):
+    """和遊戲裡 renderer.toneMapping = THREE.ACESFilmicToneMapping 一樣的算法（輸入、輸出都是線性）。"""
+    c = np.asarray(c, np.float32) * exposure / 0.6
+    c = c @ np.array(ACES_IN, np.float32).T
+    c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081)
+    return np.clip(c @ np.array(ACES_OUT, np.float32).T, 0.0, 1.0)
 
 
 def log(step, msg):
@@ -900,6 +921,56 @@ def bake_body_texture(sc, body, dense, labels):
            f"{os.path.getsize(TEX_OUT) / 1024:.1f} KB")
 
 
+def bake_ao(sc, body):
+    """環境遮蔽（AO）：被擋住的地方（翅膀下、領圈下、木牌邊、鳥嘴下、腳邊）變暗一點，立體感會出來。
+    在 Blender 先算好、疊進身體貼圖：遊戲裡一點效能都不用花（網頁作品是每一幀即時算 SSAO，手機吃不消）。"""
+    nt = body.data.materials[0].node_tree
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+    img = tex.image
+    base = np.empty(TEX_SIZE * TEX_SIZE * 4, np.float32)
+    img.pixels.foreach_get(base)
+    ao_img = bpy.data.images.new("lolo_ao", TEX_SIZE, TEX_SIZE, float_buffer=True)
+    ao_img.colorspace_settings.name = "Non-Color"
+    node = nt.nodes.new("ShaderNodeTexImage")
+    node.image = ao_img
+    nt.nodes.active = node
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = AO_SAMPLES
+    sc.world = sc.world or bpy.data.worlds.new("world")
+    sc.world.light_settings.distance = AO_DISTANCE
+    bk = sc.render.bake
+    bk.use_selected_to_active = False
+    bk.margin = 4
+    for x in sc.objects:
+        x.select_set(x is body)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.bake(type="AO")                  # 其他零件（鳥嘴、木牌、眼睛）也會遮到身體
+    ao = np.empty(TEX_SIZE * TEX_SIZE * 4, np.float32)
+    ao_img.pixels.foreach_get(ao)
+    ao = ao.reshape(TEX_SIZE, TEX_SIZE, 4)[:, :, 0]
+    for _ in range(2):                              # 3x3 柔化兩次：去掉取樣雜點
+        pad = np.pad(ao, 1, mode="edge")
+        ao = (pad[:-2, :-2] + 2 * pad[:-2, 1:-1] + pad[:-2, 2:] + 2 * pad[1:-1, :-2] + 4 * pad[1:-1, 1:-1]
+              + 2 * pad[1:-1, 2:] + pad[2:, :-2] + 2 * pad[2:, 1:-1] + pad[2:, 2:]) / 16
+    ao = ao.ravel()
+    px = base.reshape(-1, 4).copy()
+    px[:, :3] = linear_to_srgb(srgb_to_linear(px[:, :3]) * (1 - AO_STRENGTH * (1 - ao))[:, None])
+    noao = bpy.data.images.new("lolo_body_noao", TEX_SIZE, TEX_SIZE)
+    noao.pixels.foreach_set(base)
+    noao.filepath_raw = TEX_NOAO_OUT
+    noao.file_format = "PNG"
+    noao.save()
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw = TEX_OUT
+    img.file_format = "PNG"
+    img.save()
+    nt.nodes.remove(node)
+    nt.nodes.active = tex
+    bpy.data.images.remove(ao_img)
+    log(7, f"烘焙 AO（範圍 {AO_DISTANCE}、{AO_SAMPLES} 樣本、強度 {AO_STRENGTH}）：最暗 {ao.min():.2f}、平均 {ao.mean():.2f}；"
+           f"貼圖 {os.path.getsize(TEX_OUT) / 1024:.1f} KB")
+
+
 def add_object(sc, name, me, origin, parent, mat, smooth_shade=True):
     me.name = name
     o = bpy.data.objects.new(name, me)
@@ -924,7 +995,8 @@ def export(sc, objs):
                 export_apply=True, export_texcoords=True, export_normals=True,
                 export_vertex_color="MATERIAL", export_materials="EXPORT",
                 export_animations=False, export_extras=False, export_cameras=False,
-                export_lights=False, export_draco_mesh_compression_enable=False)
+                export_lights=False, export_draco_mesh_compression_enable=False,
+                export_image_format="JPEG", export_jpeg_quality=88)   # 有 AO 漸層，PNG 會超過 300 KB
     # 一定要在 lolo_work 場景裡匯出，不然會把使用者原本場景的物件帶進去
     with bpy.context.temp_override(scene=sc, view_layer=sc.view_layers[0]):
         bpy.ops.export_scene.gltf(**{k: v for k, v in want.items() if k in props})
@@ -984,6 +1056,7 @@ def main():
         paint(me, cols)
         objs.append(add_object(sc, name, me, Vector(origin), root, mat, smooth_shade=(name != "acc_loshu")))
 
+    bake_ao(sc, body)                               # 零件都放好了才烘，木牌、鳥嘴的遮蔽才算得進去
     export(sc, objs)
 
     # ---------- 8. 報告 ----------
@@ -1071,6 +1144,65 @@ def render_previews(sc, objs):
     shoot("badge-lit", badge_c, (0, -1, 0.1), 0.36, 480)
     shoot("lit-three_quarter", body_c, (0.7, -1, 0.35), 1.3, 640)
     log(9, "預覽圖已輸出到 assets/source/lolo/preview-*.png")
+
+    # ---------- 前後對比：原本｜加 AO｜加 AO＋ACES（ACES 照 three.js r128 的公式） ----------
+    lit(set())
+    tex = next(n for n in bpy.data.materials["lolo_body"].node_tree.nodes if n.type == "TEX_IMAGE")
+    with_ao, no_ao = tex.image, bpy.data.images["lolo_body_noao"]
+    fmt = sc.render.image_settings
+    fmt.file_format = "OPEN_EXR"
+    fmt.color_depth = "32"
+    sc.render.film_transparent = True               # 天空另外合成，才不會被套色調
+    tmp = os.path.join(REPO, "assets", "source", "lolo", "_tmp_linear.exr")
+
+    def linear_shot(target, d, scale, res):
+        """拍一張「線性」的畫面（還沒套任何色調），之後自己套 Standard 或 ACES。"""
+        dv = Vector(d).normalized()
+        cam.location = target + dv * 4
+        cam.rotation_euler = (-dv).to_track_quat("-Z", "Y").to_euler()
+        cam.data.ortho_scale = scale
+        sc.render.resolution_x = sc.render.resolution_y = res
+        sc.render.filepath = tmp
+        bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(tmp, check_existing=False)
+        px = np.empty(res * res * 4, np.float32)
+        im.pixels.foreach_get(px)
+        bpy.data.images.remove(im)
+        return px.reshape(res, res, 4)
+
+    sky = srgb_to_linear(hex_rgb("#bfe6ff"))
+
+    def display(px, aces, exposure=1.0, sat=1.0):
+        """套色調；天空背景照原色（遊戲裡 scene.background 不經過 tone mapping）。"""
+        rgb = px[..., :3]
+        if aces:
+            rgb = aces_r128(rgb, exposure)
+            if sat != 1.0:
+                lum = (rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+                rgb = np.clip(lum + (rgb - lum) * sat, 0.0, 1.0)
+        a = px[..., 3:4]
+        out = np.ones_like(px)
+        out[..., :3] = linear_to_srgb(rgb * a + sky * (1 - a))
+        return out
+
+    for name, d in {"front": (0, -1, 0.15), "three_quarter": (0.7, -1, 0.35)}.items():
+        tex.image = no_ao
+        a = linear_shot(body_c, d, 1.3, 560)
+        tex.image = with_ao
+        b = linear_shot(body_c, d, 1.3, 560)
+        sheet = np.concatenate([display(a, False), display(b, False), display(b, True),
+                                display(b, True, *ACES_TUNED)], axis=1)
+        h, w = sheet.shape[:2]
+        im = bpy.data.images.new(f"compare-{name}", w, h)
+        im.pixels.foreach_set(sheet.astype(np.float32).ravel())
+        im.filepath_raw = os.path.join(REPO, "assets", "source", "lolo", f"compare-{name}.png")
+        im.file_format = "PNG"
+        im.save()
+    os.remove(tmp)
+    sc.render.film_transparent = False
+    fmt.file_format = "PNG"
+    fmt.color_depth = "8"
+    log(9, "對比圖：assets/source/lolo/compare-{front,three_quarter}.png（原本｜加 AO｜加 AO＋ACES｜加 AO＋ACES 微調）")
 
 
 if __name__ == "__main__":

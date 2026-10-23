@@ -147,6 +147,18 @@ Avoid: text, letters, badge, glasses, hat, clothes, realistic feathers, fur text
 
 整理腳本：`tools/blender/finish_lolo.py`（背景模式重跑：`blender -b --factory-startup -P tools/blender/finish_lolo.py -- --preview`）。
 
+### 第 3.1 版：烘焙陰影（AO）＋ ACES 色調實驗（2026-10-23）
+起因：反向分析「雨夜 7-Eleven」WebGL 作品後，挑兩個最划算的技巧試在洛洛身上。
+
+| 技巧 | 做法 | 結果 | 決定 |
+|---|---|---|---|
+| 環境遮蔽（AO） | Blender 先烘好（範圍 0.2、128 樣本、柔化兩次），以強度 0.6 疊進身體貼圖；零件（木牌、鳥嘴、眼睛）的遮蔽也算進去 | 領圈下、翅膀邊、木牌周圍多了柔和陰影，立體感明顯變好；遊戲裡 0 效能成本（網頁作品是每一幀即時算 SSAO） | **採用**（已在 glb 裡） |
+| ACES 色調 | 照 three.js r128 `ACESFilmicToneMapping` 的公式套在線性算圖上；天空不套（遊戲的背景色不經過色調） | 米色地面、白肚子變灰，琥珀色眼睛變淡；曝光 0.8＋飽和度 1.15 也救不回來 | **不採用**（等使用者確認）：ACES 是為暗、高對比的畫面設計的，和明亮粉彩的玩具風格衝突 |
+
+- 貼圖有 AO 漸層後，PNG 讓 glb 變成 377.6 KB（超過 300 KB）→ 匯出改用 JPEG（品質 88，貼圖 29.4 KB）。
+- 輸出 `game/assets/chars/lolo.glb`：204.5 KB、4,650 面、2 個材質、1 張 JPEG 貼圖（SHA-256 前 12 碼 04a63eefbea7）。
+- 對比圖：`assets/source/lolo/compare-front.png`、`compare-three_quarter.png`（原本｜加 AO｜加 AO＋ACES｜加 AO＋ACES 微調）。
+
 ### 第 3 版（2026-10-23，使用者：「外表很不圓滑，有辦法做得很有質感嗎」）
 原因：Tripo 給的網格只有 4,956 面、三角形大小不一、表面有小凹凸；顏色又是一個三角形一種顏色，減面後色塊邊界跟著大三角形走。
 
@@ -171,7 +183,7 @@ Avoid: text, letters, badge, glasses, hat, clothes, realistic feathers, fur text
 | 檔案大小 | PASS | 224.4 KB（≤ 300 KB），其中貼圖 PNG 50 KB |
 | 材質、貼圖 | PASS | 2 個材質（身體用貼圖、零件用頂點色），1 張 512 貼圖（ART 第 4 節上限內） |
 | 原點、方向、高度 | PASS | 高 1.0；鳥嘴在 +Z、左眼在 +X |
-| 節點命名、洛書排列 | PASS | 24 個節點同第 2 版；左上 4、右上 2、下中 1、上中 9（獨立 Python 讀 glb） |
+| 節點命名、洛書排列 | PASS | 25 個零件節點同第 2 版；左上 4、右上 2、下中 1、上中 9（獨立 Python 讀 glb） |
 | 外觀 | NOT TESTED | 等使用者看第 3 版 |
 
 ### 第 2 版（2026-10-23，使用者看第 1 版後要求調整）
@@ -195,7 +207,7 @@ Avoid: text, letters, badge, glasses, hat, clothes, realistic feathers, fur text
 | 面數 | PASS | 合計 4,506（≤ 5,000）；身體 3,497（≤ 3,800）；木牌 156、小圓 108、金色點點 360 |
 | 檔案大小、貼圖 | PASS | 151.1 KB（≤ 300 KB）；0 張貼圖、1 個材質＋頂點色（獨立 Python 讀 glb） |
 | 原點、方向、高度 | PASS | 高 1.0（z −0.001～1.001）；原點在兩腳中間；鳥嘴在 +Z 那側、洛洛的左眼在 +X |
-| 節點命名 | PASS（有 3 項要寫進 ART） | 24 個節點全對：`body`、`face_eye_L/R`、`face_brow_L/R`、`face_mouth`、`acc_loshu`、`loshu_slot_1～9`、`loshu_cell_1～9`，根節點 `lolo` |
+| 節點命名 | PASS（有 3 項要寫進 ART） | 25 個零件節點＋根節點 `lolo` 全對（之前寫 24 是算錯）：`body`、`face_eye_L/R`、`face_brow_L/R`、`face_mouth`、`acc_loshu`、`loshu_slot_1～9`、`loshu_cell_1～9`，根節點 `lolo` |
 | 洛書排列 | PASS | glb 裡從正面看：左上 4（x −0.074）、右上 2（x +0.076）、下中 1；預覽圖點亮 1、5、9（對角線 15） |
 | 剪影測試 | NOT TESTED | 夥伴都還沒做 |
 | 沒有文字、不像其他作品 | PASS（肉眼） | 灰褐色、不是綠色（避開 Duolingo） |
