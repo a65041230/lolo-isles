@@ -20,7 +20,7 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **使用者**：從三種外觀樣品（`assets/source/lolo/proto-three_quarter.png`）選做法 A／B／C，並看 `docs/ART-REVIEW.md` 第 3 節 A1～A6（故事、洛書位置、豆豆、5 號島、撞型風險）。
+5. **使用者**：看第 2 版洛洛（`assets/source/lolo/preview-front.png`、`preview-three_quarter.png`、`preview-badge-lit.png`）確認外觀；再決定 `docs/ART-REVIEW.md` 第 3 節 A1、A3～A6（故事、豆豆、5 號島、撞型、動物知識查證）。
 6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
@@ -105,3 +105,6 @@
   - 節點暫時叫 `loshu_cell_*`（ART 寫 `shell_cell_*`，領角鴞沒有殼）；沒做 `head` 獨立節點（頭身一體，切開會露縫）。細節在素材規格第 5 節。
 - 使用者看第一版：「不規則的淡藍色點點、有破碎感、不可愛、翅膀跟身體融在一起」，要 Claude 找 skill 幫忙。已安裝的 skill 沒有 3D 專用的（claude.ai 目錄搜尋 0 筆）→ 用 `prototype` skill（UI 分支）做三種外觀樣品並排渲染（0 點）：A 修 AI 模型、B 程式建模蛋形＋領圈＋木牌、C 程式建模 Q 版圓球＋項鍊牌。樣品程式 `prototypes/lolo-look-variants.prototype.py`（拋棄式，沒有 commit）。
 - 使用者要求重新審視美術設計 → 寫 `docs/ART-REVIEW.md`：試做學到的 5 點、ART 各節要改的 13 項、換成領角鴞的 SPEC 連動 A1～A6（含 Duolingo 綠色貓頭鷹、寶可夢木木梟的撞型風險）。ART.md、SPEC 都還沒改，等使用者決定。
+- 使用者選樣品 **A**，問胸前的牌子是什麼 → 說明是洛書九宮牌（進度條）；用產品經理角度建議「保留，改成好認的井字木牌」，使用者同意，要 Claude 繼續完成並優化。
+- 第 2 版整理腳本（`tools/blender/finish_lolo.py`）：井字木牌（未亮米白小圓、亮起金色點數，各自是節點）、清掉零碎色塊、頂點色柔和邊界、翅膀深色＋淺溝＋自繪圓斑、眼睛底下的身體往內壓。試過表面磨平但會把耳羽和腳磨壞，拿掉。PASS：4,506 面、151.1 KB、24 個節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀等使用者確認：NOT TESTED。
+- 樣品程式依 prototype skill 保存到分支 `prototype/lolo-look`（用 git plumbing 建立，沒有切換分支），主線刪掉。
