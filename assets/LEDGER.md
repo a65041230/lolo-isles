@@ -12,4 +12,4 @@
 
 | 檔案 | 類型 | 引擎 | 提示詞 | 日期 | 實際點數 | 授權 | 人工修改 |
 |---|---|---|---|---|---|---|---|
-| （待驗收）`game/assets/chars/lolo.glb` | 角色 3D | 設定圖 Nano Banana Pro → 3D 玩具風重繪（同模型，參考圖）→ Tripo P1 | `specs/002-lolo-character/assets/lolo.md` 第 4 節 | 2026-10-23 | 1,335（含試錯；轉 3D 1,035） | Magnific 付費方案，見上 | 待 Blender 整理 |
+| `game/assets/chars/lolo.glb`（待使用者確認外觀） | 角色 3D（領角鴞洛洛） | 設定圖 Nano Banana Pro → 3D 玩具風重繪（同模型，參考圖）→ Tripo P1（Magnific 生成編號：重繪 vQ4LKz7a47、3D gOpA3XPSXO） | `specs/002-lolo-character/assets/lolo.md` 第 4 節 | 2026-10-23 | 1,335（含試錯；轉 3D 1,035） | Magnific 付費方案，見上 | `tools/blender/finish_lolo.py`：轉向縮放、減面 4,956→3,600、貼圖換成 10 色色票的頂點色、AI 畫的眼睛塗掉改成獨立的眼睛零件（瞳孔、高光重新設計）、新增眉毛、臉頰、鳥嘴拆成獨立零件、新增洛書九宮 45 個點點 |

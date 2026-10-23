@@ -20,7 +20,7 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **使用者**：打開 Blender、啟用 MCP 外掛，Claude 才能整理領角鴞洛洛（3D 已轉好，`assets/source/lolo/owl-tripo-p1.glb`）。同時確認：SPEC／ART／spec 改成領角鴞的寫法、豆豆（原本是洛洛的龜孫子）怎麼辦、洛書九宮放胸前徽章，加上 plan 第 10 節 Q1～Q4。
+5. **使用者**：看領角鴞洛洛的預覽圖（`assets/source/lolo/preview-front.png`、`preview-three_quarter.png`）確認外觀。之後一起確認：SPEC／ART／spec 改成領角鴞、豆豆（原本是洛洛的龜孫子）怎麼辦、洛書放肚子、節點改名 `loshu_cell_*`、領角鴞色票，加上 plan 第 10 節 Q1～Q4。
 6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
@@ -100,3 +100,6 @@
   - 3D：4,956 個三角面 PASS（≤ 5,000）；檔案 714 KB FAIL（貼圖佔 528 KB，Blender 換頂點色後會變小，預期中）；Tripo 預覽圖和參考圖一致 PASS（只看正面）。
   - 商用授權：Magnific AI 條款第 7 節，付費訂閱者擁有輸出全部權利；特別條款只限制音樂 → PASS，記進新的 `assets/LEDGER.md`。
   - Blender MCP：連不上（Blender 沒開）→ BLOCKED，停在「3D 轉好」。
+- Blender 整理（使用者打開 Blender 後）：寫 `tools/blender/finish_lolo.py`，輸出 `game/assets/chars/lolo.glb`。PASS：合計 4,425 面（身體 3,600）、146.5 KB、0 貼圖、1 材質＋頂點色、高 1.0、面向 +Z、15 個零件名稱正確（獨立 Python 讀 glb 驗證）；洛書 45 點在肚子上排成 4 9 2／3 5 7／8 1 6（預覽圖）。外觀等使用者確認：NOT TESTED。
+  - 在開著的 Blender 裡跑第一次時，匯出把使用者場景的預設方塊帶進去；之後 Blender 當掉（16:15，當機紀錄有切換編輯／雕刻模式），MCP 斷線 → 改用 Blender 背景模式跑腳本（不動使用者開著的 Blender），已修好場景問題。
+  - 節點暫時叫 `loshu_cell_*`（ART 寫 `shell_cell_*`，領角鴞沒有殼）；沒做 `head` 獨立節點（頭身一體，切開會露縫）。細節在素材規格第 5 節。
