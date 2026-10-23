@@ -2,7 +2,7 @@
 
 > 所屬功能：specs/002-lolo-character
 > 類型：角色 3D
-> 狀態：設定圖已生成 2 輪，等使用者挑圖（2026-10-23）；使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**
+> 狀態：**2026-10-23 使用者改方向：洛洛不用烏龜，改成年輕、可愛的領角鴞**（「孩子才會有興趣」）。領角鴞設定圖已生成，等使用者挑圖；第 2 節「外型」和上面的烏龜提示詞是舊方向，挑好圖後改寫。使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**
 
 ## 1. 用途
 主畫面小島上的主角（放大後約佔畫面寬度 1/8），之後的九宮地圖、結局、App 圖示也用同一隻。家庭試玩（G1）的主角。
@@ -90,6 +90,28 @@ Avoid: text, letters, cane, walking stick, robe, hat, sunglasses, surfboard, tee
 
 共同的小問題：殼看起來約佔身體五成（規格是六成），頭比較大。可以在 Blender 整理時把殼放大一點，不用重生。
 
+### 第 3 輪：領角鴞（2026-10-23，方向變更後）
+洛書九宮格不畫在設定圖上（之後在 Blender 放成胸前的九宮小徽章，正面看得到，暫定）。上排戴小圓木框眼鏡、下排不戴，讓使用者比較。
+
+```
+Character design sheet, 2x2 grid of four slight variations of the same character. Each cell shows exactly one character.
+A cute young collared scops owl chick, a friendly little kid character for a children's game, soft vinyl toy style, very round chubby egg-shaped body, big round head about as large as the body,
+two short rounded ear tufts on top of the head, a soft pale cream collar ring around the neck, warm grey-brown feathers with a few large simple darker patches (no fine feather texture),
+large round shiny dark amber-brown eyes with big white highlights, small rounded beak, gentle happy closed-beak smile, little rosy cheeks,
+short wings folded at the sides, two small chunky feet standing on the ground, plain smooth light cream chest with no pattern.
+Top row: wearing small round wooden-frame glasses. Bottom row: no glasses.
+Flat pastel colors, warm soft lighting, three-quarter front view, full body visible and centered in each cell with empty margin around it, plain white background.
+Avoid: text, letters, badge, logo, hat, clothes, scary eyes, angry eyebrows, sharp talons, realistic feathers, elderly look, beard, wrinkles, two heads.
+```
+
+| 檔案 | 位置 | 評估 | SHA-256（前 12 碼） |
+|---|---|---|---|
+| `owl1-2x2.png` | 整張 | 出來是 2D 平面卡通（有描邊），不是要求的軟膠玩具 3D 風格 | 06d6304698fe |
+| `owl1-a.jpg` | 左上 | ✓ 戴眼鏡；胸前乾淨，適合放九宮徽章 | 08eba22c6166 |
+| `owl1-b.jpg` | 右上 | △ 戴眼鏡；胸前有斑點，會和徽章打架 | 59d9a17ae7e5 |
+| `owl1-c.jpg` | 左下 | ✓ 不戴眼鏡；胸前乾淨 | d15291834a2b |
+| `owl1-d.jpg` | 右下 | △ 不戴眼鏡；胸前有斑點 | 1e257e07c4d6 |
+
 ### 挑圖標準（步驟 2 之後）
 1. 一眼看得出是**海龜**，前肢是鰭。
 2. 四腳著地、身體完整沒有被切掉、背景乾淨（轉 3D 成功率比較高）。
@@ -109,7 +131,10 @@ Avoid: text, letters, cane, walking stick, robe, hat, sunglasses, surfboard, tee
 | 2026-10-23 | 1 設定圖第 2 輪（調整提示詞，同設定） | 75 | 75 | 150 |
 | 2026-10-23 | 2 切圖（第 2 輪） | 0 | 0 | 150 |
 
-帳戶餘額核對：生成前 159,718 → 第 2 輪後 159,568，正好少 150。
+| 2026-10-23 | 1 設定圖第 3 輪：領角鴞（同設定） | 75 | 75 | 225 |
+| 2026-10-23 | 2 切圖（第 3 輪） | 0 | 0 | 225 |
+
+帳戶餘額核對（第 1、2 輪）：生成前 159,718 → 第 2 輪後 159,568，正好少 150。
 
 ## 7. 來源紀錄
 驗收後在 `assets/LEDGER.md` 記一行：檔案、類型、引擎、提示詞、日期、實際點數、授權條款、人工修改了什麼。
