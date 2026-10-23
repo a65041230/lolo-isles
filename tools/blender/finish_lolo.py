@@ -2,11 +2,12 @@ r"""洛洛（領角鴞）模型整理腳本（specs/002-lolo-character/plan.md �
 
 把 Tripo 轉出來的 AI 模型整理成遊戲用的 lolo.glb：
   1. 轉向、縮放：面向 +Z（glTF）、高度 1.0、原點在兩腳中間的地面
-  2. 焊接接縫、減面（身體 ≤ 3,800 個三角面）。試過拉普拉斯磨平：耳羽變尖刺、腳變薄片，不用
-  3. 顏色：讀貼圖顏色 → 色票 → 清掉零碎色塊 → 頂點色（邊界柔和）；刪掉貼圖
-  4. 去掉 AI 畫的眼睛（塗成臉盤色），鳥嘴拆成獨立零件
-  5. 翅膀：換深一階的顏色、邊緣壓一道淺溝、加乾淨的圓斑點，看得出和身體分開
-  6. 加獨立零件：眼睛、眉毛；臉頰合併進身體
+  2. 焊接接縫 → 體素重建成密網格、用權重磨平（耳羽、腳、尾巴保護）→ 減面（身體 ≤ 3,800）
+     → 把密網格的光滑法線借給低面數身體
+  3. 顏色：讀 AI 貼圖 → 色票 → 搬到密網格、清掉零碎色塊 → 烘成一張 512 貼圖（邊界是平滑曲線）
+  4. 去掉 AI 畫的眼睛（塗成臉盤色），鳥嘴改成自己做的水滴形零件
+  5. 翅膀：換深一階的顏色、深色描邊、乾淨的圓斑點（都畫在貼圖裡），看得出和身體分開
+  6. 加獨立零件：眼睛、眉毛；臉頰畫在貼圖裡
   7. 洛書井字木牌（肚子上）：木條分成九格；每格平常是一個小圓，點亮時換成金色點數
   8. 照 ART 第 4 節命名，匯出 .glb，印出面數、檔案大小、節點清單
 
@@ -33,8 +34,13 @@ from mathutils.bvhtree import BVHTree
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(REPO, "assets", "source", "lolo", "owl-tripo-p1.glb")
 OUT = os.path.join(REPO, "game", "assets", "chars", "lolo.glb")
+TEX_OUT = os.path.join(REPO, "assets", "source", "lolo", "lolo-body-baked.png")   # 烘焙結果（檢查用；glb 裡已內嵌）
+TEX_SIZE = 512
 
 BODY_TRIS = 3450          # 減面目標（上限 3,800；留給補洞、臉頰、翅膀斑點）
+VOXEL_SIZE = 0.008        # 體素重建的格子大小（洛洛高 1.0 → 約 7～8 萬面的密網格）
+DENSE_SMOOTH = 30         # 在密網格上磨平的次數（耳羽、腳、尾巴用權重保護，不會被磨掉）
+ROUGHNESS = 0.55          # 材質粗糙度：0.55＝軟膠玩具的微光；1.0＝完全霧面（ART 第 3 節原本的寫法）
 SRC_FACING = "+X"         # Tripo 輸出的臉朝 Blender 的 +X（2026-10-23 用 look 看過）
 BADGE_SIZE = 0.27         # 洛書木牌邊長（洛洛高 1.0）
 WING_SPOTS = [(0.02, 0.04, 0.034), (-0.035, -0.035, 0.028), (0.045, -0.06, 0.022)]   # 翅膀斑點：往後、往上、半徑
@@ -159,6 +165,7 @@ def decimate(o):
     if before > BODY_TRIS:
         mod = o.modifiers.new("dec", "DECIMATE")
         mod.ratio = BODY_TRIS / before
+        mod.use_collapse_triangulate = True
         dg = bpy.context.evaluated_depsgraph_get()
         new = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
         o.modifiers.remove(mod)
@@ -167,6 +174,81 @@ def decimate(o):
         bpy.data.meshes.remove(old)
     after = sum(len(p.vertices) - 2 for p in o.data.polygons)
     log(2, f"三角面 {before} → {after}")
+
+
+def apply_modifiers(o):
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    o.modifiers.clear()
+    old = o.data
+    o.data = new
+    bpy.data.meshes.remove(old)
+
+
+def rebuild_smooth(sc, src):
+    """AI 模型的網格粗、三角形大小不一，直接磨平會把耳羽和腳磨壞。
+    改成：先重建成很密、很均勻的網格（體素重建）→ 在密網格上輕輕磨平 → 再減面。
+    回傳 (dense, body)：dense 只用來借光滑的法線，不會匯出。"""
+    dense = bpy.data.objects.new("dense", src.data.copy())
+    sc.collection.objects.link(dense)
+    rm = dense.modifiers.new("remesh", "REMESH")
+    rm.mode = "VOXEL"
+    rm.voxel_size = VOXEL_SIZE
+    rm.adaptivity = 0.0
+    apply_modifiers(dense)
+
+    # 磨平的權重：身體 1；耳羽（頂端）、腳（底部）、尾巴（後面）只磨一點點
+    def ss(a, b, x):
+        t = min(max((x - a) / (b - a), 0.0), 1.0)
+        return t * t * (3 - 2 * t)
+
+    vg = dense.vertex_groups.new(name="smooth_w")
+    for v in dense.data.vertices:
+        x, y, z = v.co
+        w = (1 - 0.9 * ss(0.80, 0.88, z)) * (1 - 0.9 * (1 - ss(0.07, 0.14, z))) * (1 - 0.7 * ss(0.40, 0.50, y))
+        vg.add([v.index], w, "REPLACE")
+    # 用簡單平均磨平（穩定）；試過拉普拉斯磨平（LAPLACIANSMOOTH），密網格上會出現細碎的皺紋
+    sm = dense.modifiers.new("smooth", "SMOOTH")
+    sm.factor = 0.6
+    sm.iterations = DENSE_SMOOTH
+    sm.vertex_group = "smooth_w"
+    apply_modifiers(dense)
+    for p in dense.data.polygons:
+        p.use_smooth = True
+    log(2, f"體素重建（格子 {VOXEL_SIZE}）＋磨平 {DENSE_SMOOTH} 次：密網格 {len(dense.data.polygons)} 面")
+    body = bpy.data.objects.new("body", dense.data.copy())
+    sc.collection.objects.link(body)
+    decimate(body)
+    return dense, body
+
+
+def transfer_labels(src, src_labels, dst):
+    """顏色是在原本的 AI 模型上（有貼圖）分好的；新網格的每個面用「最近的原本的面」的顏色。"""
+    bm = bmesh.new()
+    bm.from_mesh(src.data)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    return [src_labels[tree.find_nearest(p.center)[2]] for p in dst.data.polygons]
+
+
+def smooth_normals_from(o, dense):
+    """把密網格的「表面朝向」（法線）借給低面數模型：面數不變，光影看起來像高面數一樣圓潤。"""
+    bm = bmesh.new()
+    bm.from_mesh(dense.data)
+    bm.normal_update()
+    bm.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(bm)
+    normals = []
+    for v in o.data.vertices:
+        loc, _, idx, _ = tree.find_nearest(v.co)
+        f = bm.faces[idx]
+        n = Vector()
+        for fv in f.verts:
+            n += fv.normal / max((fv.co - loc).length, 1e-6)
+        normals.append(n.normalized())
+    bm.free()
+    o.data.normals_split_custom_set_from_vertices(normals)
+    log(8, f"光滑法線：{len(normals)} 個頂點從密網格借法線")
 
 
 # ---------- 3. 讀貼圖顏色、分類、清掉零碎色塊 ----------
@@ -271,14 +353,61 @@ def clean_islands(o, labels, min_faces=20, keep=("pupil", "orange", "cheek")):
     log(3, f"清掉零碎色塊：{changed} 個面換成周圍的顏色")
 
 
+def smooth_labels(o, labels, iters=15):
+    """顏色邊界磨平：每個面的顏色變成「周圍各顏色的比例」，反覆平均後取最多的那個。
+    邊界會從原本 AI 模型大三角形的鋸齒，變成順的曲線（作用像把色塊的輪廓磨圓）。"""
+    me = o.data
+    keys = sorted(set(labels))
+    pos = {k: i for i, k in enumerate(keys)}
+    F, V, C = len(me.polygons), len(me.vertices), len(keys)
+    ls = np.empty(F, np.int32)
+    lt = np.empty(F, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    loop_v = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", loop_v)
+    loop_f = np.empty(len(me.loops), np.int32)
+    for i in range(F):
+        loop_f[ls[i]:ls[i] + lt[i]] = i
+    val = np.zeros((F, C), np.float32)
+    val[np.arange(F), [pos[l] for l in labels]] = 1.0
+    cnt_v = np.maximum(np.bincount(loop_v, minlength=V), 1).astype(np.float32)
+    for _ in range(iters):
+        vv = np.zeros((V, C), np.float32)
+        np.add.at(vv, loop_v, val[loop_f])
+        vv /= cnt_v[:, None]
+        fv = np.zeros((F, C), np.float32)
+        np.add.at(fv, loop_f, vv[loop_v])
+        val = fv / lt[:, None]
+    new = [keys[i] for i in val.argmax(1)]
+    changed = sum(1 for a, b in zip(labels, new) if a != b)
+    labels[:] = new
+    log(3, f"顏色邊界磨平 {iters} 次：{changed} 個面換色")
+
+
+def clean_belly(o, labels):
+    """參考圖的肚子是一塊乾淨的米白橢圓；中央被 AI 貼圖陰影誤判成灰色的面改回米白。"""
+    cen, nor = face_info(o)
+    cnt = 0
+    for i, l in enumerate(labels):
+        x, y, z = cen[i]
+        if l == "feather" and nor[i][1] < -0.45 and (x / 0.24) ** 2 + ((z - 0.29) / 0.2) ** 2 < 1.0:
+            labels[i] = "cream"
+            cnt += 1
+    log(3, f"肚子中央改回米白：{cnt} 個面")
+
+
 # ---------- 原點移到兩腳中間 ----------
-def center_on_feet(o, labels):
+def center_on_feet(o, labels, others=()):
+    """原點移到兩腳中間的地面；others（密網格）跟著一起移，借法線時位置才對得上。"""
     cen, _ = face_info(o)
     feet = [i for i, l in enumerate(labels) if l == "orange" and cen[i][2] < 0.15]
     fx, fy = cen[feet][:, 0].mean(), cen[feet][:, 1].mean()
-    o.data.transform(Matrix.Translation((-fx, -fy, 0)))
-    o.data.update()
-    log(1, f"原點移到兩腳中間（腳的面 {len(feet)} 個，移動 x {-fx:+.3f}、y {-fy:+.3f}）")
+    fz = min(v.co.z for v in o.data.vertices)
+    for x in (o, *others):
+        x.data.transform(Matrix.Translation((-fx, -fy, -fz)))
+        x.data.update()
+    log(1, f"原點移到兩腳中間（腳的面 {len(feet)} 個，移動 x {-fx:+.3f}、y {-fy:+.3f}、z {-fz:+.3f}）")
 
 
 # ---------- 4. 眼睛位置、塗掉 AI 眼睛；鳥嘴拆出來 ----------
@@ -307,51 +436,47 @@ def find_eyes(o, labels):
     return eyes
 
 
-def split_beak(o, labels, eyes):
-    cen, _ = face_info(o)
+def make_beak(o, labels, eyes):
+    """鳥嘴不從身體剪（邊緣會跟著三角形變鋸齒），改成自己做一個圓潤的水滴形，蓋在 AI 鳥嘴的位置。
+    身體上原本的鳥嘴凸起留著（包在新鳥嘴裡面），所以身體不會破洞。"""
+    cen, nor = face_info(o)
     mid_z = (eyes["L"][0].z + eyes["R"][0].z) / 2
-    beak = {i for i, l in enumerate(labels)
-            if l == "orange" and 0.4 < cen[i][2] < mid_z and abs(cen[i][0]) < 0.12 and cen[i][1] < -0.15}
+    beak = [i for i, l in enumerate(labels)
+            if l == "orange" and 0.4 < cen[i][2] < mid_z and abs(cen[i][0]) < 0.12 and cen[i][1] < -0.15]
     assert beak, "找不到鳥嘴"
-    beak_center = Vector(cen[sorted(beak)].mean(0))
-    keep_cen = np.array([c for i, c in enumerate(cen) if i not in beak])
-    keep_lab = [l for i, l in enumerate(labels) if i not in beak]
-
+    pts = cen[beak]
+    lo, hi = pts.min(0), pts.max(0)
+    c = Vector(((lo[0] + hi[0]) / 2, lo[1] + (hi[1] - lo[1]) * 0.35, (lo[2] + hi[2]) / 2))
+    rx = max((hi[0] - lo[0]) / 2 * 1.15, 0.035)
+    rz = max((hi[2] - lo[2]) / 2 * 1.15, 0.05)
+    ry = max((hi[1] - lo[1]) / 2 * 1.3, 0.04)
     bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bm.faces.ensure_lookup_table()
-    bm_beak = bm.copy()
-    bm_beak.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm_beak, geom=[f for f in bm_beak.faces if f.index not in beak], context="FACES")
-    me_beak = bpy.data.meshes.new("face_mouth")
-    bm_beak.to_mesh(me_beak)
-    bm_beak.free()
-
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index in beak], context="FACES")
-    n_faces = len(bm.faces)
-    holes = [e for e in bm.edges if e.is_boundary]
-    bmesh.ops.holes_fill(bm, edges=holes, sides=0)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    added = len(bm.faces) - n_faces
-    bm.to_mesh(o.data)
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0)
+    for v in bm.verts:
+        x, y, z = v.co
+        taper = 1.0 + 0.55 * min(z, 0.0)          # 下半部收窄 → 水滴形，尖端朝下
+        v.co = Vector((x * rx * taper, y * ry * taper, z * rz))
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-18), 3, "X"))
+    bmesh.ops.translate(bm, vec=c, verts=bm.verts)
+    me = bpy.data.meshes.new("face_mouth")
+    bm.to_mesh(me)
     bm.free()
-    o.data.update()
-    # 補洞、三角化後面的順序會變 → 每個面用「最近的舊面」的顏色（補洞的面最近的是臉盤）
-    cen2, _ = face_info(o)
-    labels[:] = [keep_lab[int(((keep_cen - c) ** 2).sum(1).argmin())] for c in cen2]
-    log(4, f"鳥嘴拆出 {len(beak)} 個面；身體補洞（開口邊 {len(holes)}）新增 {added} 個面")
-    return me_beak, beak_center
+    for i in beak:
+        labels[i] = "orange"
+    log(4, f"鳥嘴：水滴形，中心 {tuple(round(float(v), 3) for v in c)}、半徑 x {rx:.3f} y {ry:.3f} z {rz:.3f}"
+           f"（AI 鳥嘴 {len(beak)} 個面留在身體裡）")
+    return me, c
 
 
 # ---------- 5. 翅膀 ----------
-def mark_wings(o, labels):
+def mark_wings(o, labels, island=25):
     """側面朝外的羽毛＝翅膀，換深一階的顏色；AI 畫的模糊斑點一起蓋掉（之後補乾淨的圓斑）。"""
     cen, nor = face_info(o)
     for i, l in enumerate(labels):
         if l in ("feather", "patch") and abs(nor[i][0]) > 0.55 and 0.12 < cen[i][2] < 0.62 and cen[i][1] > -0.2:
             labels[i] = "wing"
     labels[:] = ["feather" if l == "patch" else l for l in labels]
-    clean_islands(o, labels, min_faces=25)
+    clean_islands(o, labels, min_faces=island)
     wings = {}
     for side, sign in (("L", 1), ("R", -1)):
         idx = [i for i, l in enumerate(labels) if l == "wing" and np.sign(cen[i][0]) == sign]
@@ -360,25 +485,56 @@ def mark_wings(o, labels):
     return wings
 
 
-def groove_wings(o, labels, depth=0.006):
-    """翅膀和身體交界的頂點往內壓一點（淺溝），回傳這些頂點，上色時塗深色。"""
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bm.normal_update()
-    edge = []
-    for v in bm.verts:
-        labs = {labels[f.index] for f in v.link_faces}
-        if "wing" in labs and len(labs) > 1:
-            edge.append(v.index)
-    bm.verts.ensure_lookup_table()
+def outline_wings(o, labels, rings=1):
+    """翅膀和身體交界畫一圈深色描邊（在密網格上，烘進貼圖後是平滑的細線），看得出翅膀是分開的。"""
+    nbrs = face_neighbors(o.data)
+    cur = {i for i, l in enumerate(labels)
+           if l == "wing" and any(labels[j] == "feather" for j in nbrs[i])}
+    edge = set(cur)
+    for _ in range(rings - 1):
+        cur = {j for i in cur for j in nbrs[i] if labels[j] == "wing" and j not in edge}
+        edge |= cur
     for i in edge:
-        v = bm.verts[i]
-        v.co -= v.normal * depth
-    bm.to_mesh(o.data)
-    bm.free()
-    o.data.update()
-    log(5, f"翅膀邊緣壓溝：{len(edge)} 個頂點，深 {depth}")
-    return set(edge)
+        labels[i] = "wing_edge"
+    log(5, f"翅膀描邊：{len(edge)} 個面")
+
+
+def paint_disc(o, labels, center, n, rx, ry, key, only):
+    """在密網格上把一塊橢圓範圍的面塗成 key（臉頰、翅膀斑點）；烘進貼圖後邊緣是平滑的圓。"""
+    right, up = frame(n)
+    cen, nor = face_info(o)
+    d = cen - np.array(center)
+    u, v, w = d @ np.array(right), d @ np.array(up), d @ np.array(n)
+    mask = ((u / rx) ** 2 + (v / ry) ** 2 <= 1.0) & (np.abs(w) < max(rx, ry)) & (nor @ np.array(n) > 0.3)
+    cnt = 0
+    for i in np.nonzero(mask)[0]:
+        if labels[i] in only:
+            labels[i] = key
+            cnt += 1
+    return cnt
+
+
+def paint_cheeks(o, labels, surf, eyes):
+    """參考圖的粉紅臉頰：AI 畫的先清掉，重新畫在眼睛外下方。"""
+    labels[:] = ["cream" if l == "cheek" else l for l in labels]
+    cnt = 0
+    for side, (c, n, r, _) in eyes.items():
+        outward = 1 if side == "L" else -1
+        right, up = frame(n)
+        cc = surf.project(c + up * (-r * 0.95) + right * (outward * r * 0.75), n, 0.0)
+        cnt += paint_disc(o, labels, cc, n, r * 0.32, r * 0.22, "cheek", ("cream", "feather"))
+    log(6, f"臉頰：{cnt} 個面")
+
+
+def paint_spots(o, labels, surf, wings):
+    cnt = 0
+    for side, (c, n, _) in wings.items():
+        right, up = frame(n)
+        back = 1 if right.y > 0 else -1          # 「往後」一律是 +Y，兩邊的斑點才會對稱
+        for u, v, r in WING_SPOTS:
+            p = surf.project(c + right * (u * back) + up * v, n, 0.0)
+            cnt += paint_disc(o, labels, p, n, r, r * 1.2, "patch", ("wing", "wing_edge"))
+    log(5, f"翅膀圓斑：{cnt} 個面")
 
 
 # ---------- 貼面零件（眼睛、眉毛、臉頰、斑點都貼著身體表面） ----------
@@ -458,19 +614,6 @@ def merge_meshes(name, parts):
     return out, face_colors
 
 
-def merge_into(o, labels, parts):
-    """把貼片 (mesh, 顏色) 合併進身體，顏色接在 labels 後面。"""
-    me, cols = merge_meshes("decals", parts)
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bm.from_mesh(me)
-    bm.to_mesh(o.data)
-    bm.free()
-    bpy.data.meshes.remove(me)
-    labels += cols
-    return len(cols)
-
-
 def make_eyes(surface, eyes):
     """照參考圖：大大的深褐瞳孔、外圈琥珀色、右上一大一小兩個高光。"""
     result = {}
@@ -513,29 +656,6 @@ def make_brows(surface, eyes):
         me, key = fan(surface, f"face_brow_{side}", bc, n, (0, 0), pts, "brow", 0.004, r * 0.5, 0.004)
         result[f"face_brow_{side}"] = ((me, [key] * len(me.polygons)), bc)
     return result
-
-
-def add_cheeks(o, labels, surface, eyes):
-    """參考圖的粉紅臉頰：貼在眼睛外下方，合併進身體（不是表情零件）。"""
-    parts = []
-    for side, (c, n, r, _) in eyes.items():
-        outward = 1 if side == "L" else -1
-        right, up = frame(n)
-        cc = c + up * (-r * 0.95) + right * (outward * r * 0.75)
-        parts.append(fan(surface, "cheek", cc, n, (0, 0), circle(r * 0.32, 12, sy=0.7), "cheek",
-                         0.003, r * 0.32, 0.0))
-    log(6, f"臉頰貼片 {merge_into(o, labels, parts)} 個面，合併進身體")
-
-
-def add_wing_spots(o, labels, surface, wings):
-    parts = []
-    for side, (c, n, _) in wings.items():
-        right, up = frame(n)
-        back = 1 if right.y > 0 else -1          # 「往後」一律是 +Y，兩邊的斑點才會對稱
-        for u, v, r in WING_SPOTS:
-            p = c + right * (u * back) + up * v
-            parts.append(fan(surface, "spot", p, n, (0, 0), circle(r, 14, sy=1.2), "patch", 0.003, r, 0.0))
-    log(5, f"翅膀圓斑 {merge_into(o, labels, parts)} 個面，合併進身體")
 
 
 # ---------- 7. 洛書井字木牌 ----------
@@ -631,7 +751,7 @@ def make_material():
     attr.layer_name = "Color"
     nt.links.new(attr.outputs[0], bsdf.inputs["Base Color"])
     nt.links.new(bsdf.outputs[0], out.inputs[0])
-    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = ROUGHNESS
     bsdf.inputs["Metallic"].default_value = 0.0
     return mat
 
@@ -650,25 +770,134 @@ def paint(me, face_colors):
         me.uv_layers.remove(me.uv_layers[0])
 
 
-def paint_soft(me, face_colors, dark_verts=()):
-    """身體用「頂點色」：每個頂點取周圍面的平均色，色塊邊界變成柔和漸層，不是鋸齒。"""
-    lin = {k: srgb_to_linear(hex_rgb(v)) for k, v in PALETTE.items()}
-    acc = np.zeros((len(me.vertices), 3))
-    cnt = np.zeros(len(me.vertices))
-    for p in me.polygons:
-        for v in p.vertices:
-            acc[v] += lin[face_colors[p.index]]
-            cnt[v] += 1
-    col = np.ones((len(me.vertices), 4), np.float32)
-    col[:, :3] = acc / np.maximum(cnt, 1)[:, None]
-    for v in dark_verts:
-        col[v, :3] = lin["wing_edge"]
-    a = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-    a.data.foreach_set("color", col.ravel())
-    me.color_attributes.active_color = a
-    me.color_attributes.render_color_index = me.color_attributes.find("Color")
-    while me.uv_layers:
-        me.uv_layers.remove(me.uv_layers[0])
+def make_body_material(img):
+    mat = bpy.data.materials.new("lolo_body")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    bsdf.inputs["Roughness"].default_value = ROUGHNESS
+    bsdf.inputs["Metallic"].default_value = 0.0
+    nt.nodes.active = tex                      # 烘焙會寫進「目前選中的圖片節點」
+    return mat
+
+
+def uv_unwrap(sc, o):
+    for x in sc.objects:
+        x.select_set(False)
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def label_field(o, labels, keys, iters=2):
+    """每個頂點：周圍面各顏色的比例（再平均幾次），用來烘出平滑的顏色邊界。"""
+    me = o.data
+    pos = {k: i for i, k in enumerate(keys)}
+    F, V, C = len(me.polygons), len(me.vertices), len(keys)
+    ls = np.empty(F, np.int32)
+    lt = np.empty(F, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    me.polygons.foreach_get("loop_total", lt)
+    loop_v = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", loop_v)
+    loop_f = np.empty(len(me.loops), np.int32)
+    for i in range(F):
+        loop_f[ls[i]:ls[i] + lt[i]] = i
+    fv = np.zeros((F, C), np.float32)
+    fv[np.arange(F), [pos[l] for l in labels]] = 1.0
+    cnt_v = np.maximum(np.bincount(loop_v, minlength=V), 1).astype(np.float32)
+    for _ in range(iters):
+        vv = np.zeros((V, C), np.float32)
+        np.add.at(vv, loop_v, fv[loop_f])
+        vv /= cnt_v[:, None]
+        fv = np.zeros((F, C), np.float32)
+        np.add.at(fv, loop_f, vv[loop_v])
+        fv /= lt[:, None]
+    vv = np.zeros((V, C), np.float32)
+    np.add.at(vv, loop_v, fv[loop_f])
+    return vv / cnt_v[:, None]
+
+
+def bake_body_texture(sc, body, dense, labels):
+    """顏色在 6 萬面的密網格上分好，烘成一張貼圖貼回低面數的身體（ART 第 4 節：一張 512 貼圖）。
+    不直接烘顏色（密網格的小方格會在邊界留下毛邊），而是每次烘 3 種顏色「各佔多少比例」，
+    最後每個像素取比例最高的顏色：邊界是平滑的曲線、而且一定是色票裡的顏色。"""
+    keys = sorted(set(labels))
+    field = label_field(dense, labels, keys)
+    dense.data.color_attributes.new("prob", "FLOAT_COLOR", "POINT")
+    src = bpy.data.materials.new("bake_src")
+    src.use_nodes = True
+    nt = src.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    attr = nt.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "prob"            # 不能叫 "P"：Cycles 內部的「位置」屬性就叫 P
+    nt.links.new(attr.outputs[0], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    dense.data.materials.clear()
+    dense.data.materials.append(src)
+
+    probe = bpy.data.images.new("lolo_probe", TEX_SIZE, TEX_SIZE, float_buffer=True)
+    probe.colorspace_settings.name = "Non-Color"
+    img = bpy.data.images.new("lolo_body", TEX_SIZE, TEX_SIZE)
+    body.data.materials.clear()
+    body.data.materials.append(make_body_material(probe))
+    uv_unwrap(sc, body)
+
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 1
+    bk = sc.render.bake
+    bk.use_selected_to_active = True
+    bk.cage_extrusion = 0.03
+    bk.max_ray_distance = 0.08
+    bk.margin = 4
+    for x in sc.objects:
+        x.select_set(x in (dense, body))
+    bpy.context.view_layer.objects.active = body
+
+    planes = []
+    for g in range(0, len(keys), 3):                # 每次烘 3 種顏色的比例（RGB 三個通道）
+        col = np.zeros((len(dense.data.vertices), 4), np.float32)
+        col[:, 3] = 1.0
+        part = field[:, g:g + 3]
+        col[:, :part.shape[1]] = part
+        dense.data.color_attributes["prob"].data.foreach_set("color", col.ravel())
+        dense.data.color_attributes.active_color = dense.data.color_attributes["prob"]
+        dense.data.update()
+        bpy.ops.object.bake(type="EMIT")
+        px = np.empty(TEX_SIZE * TEX_SIZE * 4, np.float32)
+        probe.pixels.foreach_get(px)
+        log(7, f"  第 {g // 3 + 1} 次烘焙（{', '.join(keys[g:g + 3])}）：頂點最大 {part.max():.2f}、像素最大 {px.reshape(-1, 4)[:, :3].max():.2f}")
+        planes.append(px.reshape(-1, 4)[:, :part.shape[1]])
+    prob = np.concatenate(planes, axis=1)
+    order = np.argsort(-prob, axis=1)
+    a, b = order[:, 0], order[:, 1]                 # 比例最高、第二高的顏色
+    rows = np.arange(len(prob))
+    t = np.clip((prob[rows, a] - prob[rows, b]) / 0.12, 0.0, 1.0)[:, None]
+    pal = np.array([hex_rgb(PALETTE[k]) for k in keys], np.float32)   # sRGB 值（8 位元圖存的就是 sRGB）
+    rgba = np.ones((TEX_SIZE * TEX_SIZE, 4), np.float32)
+    # 交界處大約一個像素寬混合兩種顏色（抗鋸齒），其他地方就是純色票
+    rgba[:, :3] = pal[b] + (pal[a] - pal[b]) * (0.5 + 0.5 * t)
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = TEX_OUT
+    img.file_format = "PNG"
+    img.save()
+    next(n for n in body.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image = img
+    bpy.data.images.remove(probe)
+    log(7, f"烘焙身體貼圖 {TEX_SIZE} x {TEX_SIZE}（{len(keys)} 種顏色、{len(planes)} 次烘焙）："
+           f"{os.path.getsize(TEX_OUT) / 1024:.1f} KB")
 
 
 def add_object(sc, name, me, origin, parent, mat, smooth_shade=True):
@@ -692,7 +921,7 @@ def export(sc, objs):
         o.select_set(o in objs)
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     want = dict(filepath=OUT, export_format="GLB", use_selection=True, export_yup=True,
-                export_apply=True, export_texcoords=False, export_normals=True,
+                export_apply=True, export_texcoords=True, export_normals=True,
                 export_vertex_color="MATERIAL", export_materials="EXPORT",
                 export_animations=False, export_extras=False, export_cameras=False,
                 export_lights=False, export_draco_mesh_compression_enable=False)
@@ -703,32 +932,47 @@ def export(sc, objs):
 
 def main():
     sc = fresh_scene()
-    body, img = import_src(sc)
-    body.name = "body"
-    normalize(body)
-    weld(body)
-    decimate(body)
-    labels = classify(body, img)
-    clean_islands(body, labels)
-    center_on_feet(body, labels)
-    eyes = find_eyes(body, labels)
-    me_beak, beak_center = split_beak(body, labels, eyes)
-    wings = mark_wings(body, labels)
-    groove = groove_wings(body, labels)
+    src, img = import_src(sc)
+    normalize(src)
+    weld(src)
+    src_labels = classify(src, img)               # 在原本的 AI 模型上讀貼圖顏色（新網格沒有貼圖座標）
+    clean_islands(src, src_labels)
+    dense, body = rebuild_smooth(sc, src)
+    labels = transfer_labels(src, src_labels, dense)     # 顏色分在密網格上：邊界是平滑的曲線
+    k = len(labels) / len(src_labels)                     # 密網格的面小很多，零碎色塊的門檻跟著放大
+    clean_islands(dense, labels, min_faces=int(20 * k))
+    bpy.data.objects.remove(src, do_unlink=True)
+    bpy.data.images.remove(img)
+    center_on_feet(dense, labels, others=(body,))
+    clean_belly(dense, labels)
+    smooth_labels(dense, labels, iters=15)
+    eyes = find_eyes(dense, labels)
+    me_beak, beak_center = make_beak(dense, labels, eyes)
+    cen, _ = face_info(dense)                       # AI 眼睛的琥珀色殘留（不是鳥嘴、不是腳）改回臉盤色
+    stray = [i for i, l in enumerate(labels)
+             if l == "orange" and cen[i][2] > 0.45 and (Vector(cen[i]) - beak_center).length > 0.09]
+    for i in stray:
+        labels[i] = "cream"
+    log(4, f"清掉臉上殘留的橘色：{len(stray)} 個面")
+    wings = mark_wings(dense, labels, island=int(25 * k))
+    smooth_labels(dense, labels, iters=8)
+    outline_wings(dense, labels)
+    dsurf = Surface(dense)
+    paint_cheeks(dense, labels, dsurf, eyes)
+    paint_spots(dense, labels, dsurf, wings)
+    labels[:] = ["cream" if l == "pupil" else l for l in labels]
 
     surface = Surface(body)
-    badge = make_badge(body, labels, surface)       # 先找肚子位置（要在合併貼片之前，面的順序才對）
+    badge = make_badge(dense, labels, surface)
     face_parts = {**make_eyes(surface, eyes), **make_brows(surface, eyes)}
     inset_under_eyes(body, eyes)                    # 眼睛做好之後才壓，貼片的位置不受影響
-    add_cheeks(body, labels, surface, eyes)
-    add_wing_spots(body, labels, surface, wings)
+    smooth_normals_from(body, dense)
+    bake_body_texture(sc, body, dense, labels)
+    bpy.data.objects.remove(dense, do_unlink=True)
 
     mat = make_material()
     root = bpy.data.objects.new("lolo", None)
     sc.collection.objects.link(root)
-    paint_soft(body.data, labels, groove)
-    body.data.materials.clear()
-    body.data.materials.append(mat)
     for p in body.data.polygons:
         p.use_smooth = True
     body.parent = root
@@ -740,7 +984,6 @@ def main():
         paint(me, cols)
         objs.append(add_object(sc, name, me, Vector(origin), root, mat, smooth_shade=(name != "acc_loshu")))
 
-    bpy.data.images.remove(img)
     export(sc, objs)
 
     # ---------- 8. 報告 ----------
@@ -815,6 +1058,15 @@ def render_previews(sc, objs):
         shoot(name, body_c, d, 1.3, 640)
     badge_c = by["acc_loshu"].matrix_world.translation.copy()
     shoot("badge-unlit", badge_c, (0, -1, 0.1), 0.36, 480)
+    # 材質比較：完全霧面（ART 第 3 節原本的寫法）
+    bsdfs = [next(n for n in bpy.data.materials[m].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+             for m in ("lolo", "lolo_body")]
+    for b in bsdfs:
+        b.inputs["Roughness"].default_value = 1.0
+    shoot("front-matte", body_c, (0, -1, 0.15), 1.3, 640)
+    shoot("three_quarter-matte", body_c, (0.7, -1, 0.35), 1.3, 640)
+    for b in bsdfs:
+        b.inputs["Roughness"].default_value = ROUGHNESS
     lit({1, 5, 9})                                  # 對角線 1＋5＋9＝15
     shoot("badge-lit", badge_c, (0, -1, 0.1), 0.36, 480)
     shoot("lit-three_quarter", body_c, (0.7, -1, 0.35), 1.3, 640)

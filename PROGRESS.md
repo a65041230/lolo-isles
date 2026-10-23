@@ -20,7 +20,7 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **使用者**：看第 2 版洛洛（`assets/source/lolo/preview-front.png`、`preview-three_quarter.png`、`preview-badge-lit.png`）確認外觀；再決定 `docs/ART-REVIEW.md` 第 3 節 A1、A3～A6（故事、豆豆、5 號島、撞型、動物知識查證）。
+5. **使用者**：看第 3 版洛洛（`assets/source/lolo/preview-front.png`、`preview-three_quarter.png`、`preview-side.png`）確認外觀，並決定材質要「軟膠微光」（粗糙度 0.55）還是「霧面」（`*-matte.png`，ART 原本的寫法）；之後決定 `docs/ART-REVIEW.md` 第 3 節 A1、A3～A6。
 6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
@@ -108,3 +108,4 @@
 - 使用者選樣品 **A**，問胸前的牌子是什麼 → 說明是洛書九宮牌（進度條）；用產品經理角度建議「保留，改成好認的井字木牌」，使用者同意，要 Claude 繼續完成並優化。
 - 第 2 版整理腳本（`tools/blender/finish_lolo.py`）：井字木牌（未亮米白小圓、亮起金色點數，各自是節點）、清掉零碎色塊、頂點色柔和邊界、翅膀深色＋淺溝＋自繪圓斑、眼睛底下的身體往內壓。試過表面磨平但會把耳羽和腳磨壞，拿掉。PASS：4,506 面、151.1 KB、24 個節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀等使用者確認：NOT TESTED。
 - 樣品程式依 prototype skill 保存到分支 `prototype/lolo-look`（用 git plumbing 建立，沒有切換分支），主線刪掉。
+- 使用者看第 2 版：「外表很不圓滑，有辦法做得很有質感嗎」→ 第 3 版：體素重建成 6 萬面密網格、用權重磨平（保護耳羽、腳、尾巴）、減面後借光滑法線；顏色在密網格上分區、邊界磨平，烘成 512 貼圖（比例烘焙＋抗鋸齒）；鳥嘴改成自己做的水滴形；材質粗糙度 0.55（偏離 ART「不反光」，附霧面比較圖待確認）。PASS：4,650 面、224.4 KB、24 個節點、洛書方向（獨立 Python 讀 glb）；Node 測試 29 項 PASS。外觀：NOT TESTED（等使用者）。
