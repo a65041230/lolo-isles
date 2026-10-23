@@ -2,7 +2,7 @@
 
 > 所屬功能：specs/002-lolo-character
 > 類型：角色 3D
-> 狀態：待生成（使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**）
+> 狀態：設定圖已生成 2 輪，等使用者挑圖（2026-10-23）；使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**
 
 ## 1. 用途
 主畫面小島上的主角（放大後約佔畫面寬度 1/8），之後的九宮地圖、結局、App 圖示也用同一隻。家庭試玩（G1）的主角。
@@ -28,11 +28,11 @@
 |---|---|---|---|
 | 1 設定圖 | Magnific MCP，一般圖片模型、1K；一張圖排 2×2 四個版本 | — | 約 5～100 |
 | 2 切成四張 | `images_split_grid` | 步驟 1 | 0（官方標示免費） |
-| 3 轉 3D | Magnific MCP，Tripo P1（低面數） | 步驟 2 挑 1 張 | 約 775 |
-| 4 轉 3D 第 2 次（第 1 次不合格才做） | 同上 | 調整後的設定圖 | 約 775 |
+| 3 轉 3D | Magnific MCP，Tripo P1（低面數） | 步驟 2 挑 1 張 | ~~約 775~~ **1,035**（2026-10-23 `simulate_cost`，貼圖選「無」也一樣） |
+| 4 轉 3D 第 2 次（第 1 次不合格才做） | 同上 | 調整後的設定圖 | 1,035（**會超過 2,000 上限，要先問使用者**） |
 | 5 整理 | Blender MCP＋`tools/blender/finish_lolo.py` | — | 0 |
 
-**點數合計：約 800～1,650，上限 2,000。**
+**點數合計：約 800～1,650，上限 2,000。**（2026-10-23 更正：Tripo P1 實際估價 1,035，設定圖 2 輪 150＋轉 3D 1 次 1,035＝1,185；第 2 次轉 3D 會到 2,220，超過上限）
 - 每一步生成前先用 `simulate_cost` 估價，記在下面的「點數紀錄」。
 - 「已花的點數＋下一步的估價」會超過 2,000，就停下來問使用者。
 - 第 1 次轉 3D 前，先確認 Tripo 的輸出也適用 Magnific 的商用條款，結果記進 `assets/LEDGER.md`。
@@ -57,6 +57,39 @@ text, letters, cane, walking stick, robe, hat, sunglasses, surfboard, teeth, rea
 wrinkles, scary eyes, land tortoise legs, standing upright on two legs
 ```
 
+### 第 2 輪提示詞（2026-10-23，第 1 輪四張都沒過標準 1）
+第 1 輪的四肢都是圓短腿（像陸龜）、右上那張有兩顆頭。第 2 輪加強鰭和殼形，用一樣的模型和設定：
+
+```
+Character design sheet, 2x2 grid of four slight variations of the same character. Each cell shows exactly one character with exactly one head.
+A cute chubby elderly green SEA turtle grandpa (marine turtle, not a land tortoise), soft vinyl toy style, rounded simple shapes,
+big round head raised up and looking forward, small round wooden-frame glasses, thick white eyebrows, short white beard,
+gentle closed-mouth smile.
+Limbs: two long, wide, flat paddle-shaped front flippers spread out to the sides and resting flat on the ground like a sea turtle on a beach, with gently tapered rounded tips; two small flat rear flippers. No legs, no feet, no toes.
+Shell: large, smooth, gently domed teardrop-shaped sea turtle shell in deep green, lower and more streamlined than a tortoise shell, with a few large softly rounded plates, no dots.
+Light green skin, flat pastel colors, warm soft lighting,
+three-quarter front view, full body visible and centered in each cell with empty margin around it, plain white background.
+Avoid: text, letters, cane, walking stick, robe, hat, sunglasses, surfboard, teeth, realistic skin texture, wrinkles, scary eyes, tortoise legs, elephant-like legs, toes, claws, two heads, standing upright on two legs.
+```
+
+### 生成結果（原始檔在 `assets/source/lolo/`，不進 Git）
+模型：Google Nano Banana Pro（`imagen-nano-banana-2`）、1K、1:1。
+
+| 檔案 | 輪 | 位置 | 評估 | SHA-256（前 12 碼） |
+|---|---|---|---|---|
+| `sheet-2x2.png` | 1 | 整張 | — | 68baad53491f |
+| `sheet-a.jpg` | 1 | 左上 | ✗ 四肢是圓短腿，像陸龜（標準 1） | 9ccd77654661 |
+| `sheet-b.jpg` | 1 | 右上 | ✗ 兩顆頭；四肢同上 | ee147f1fee1d |
+| `sheet-c.jpg` | 1 | 左下 | ✗ 四肢同上 | 07da7882284a |
+| `sheet-d.jpg` | 1 | 右下 | ✗ 四肢同上 | dba7dc00294a |
+| `sheet2-2x2.png` | 2 | 整張 | — | e713ef2f0aa1 |
+| `sheet2-a.jpg` | 2 | 左上 | ✓ 標準 1～4 都過；四片鰭平貼地面，最好轉 3D（**推薦**） | c3b747578080 |
+| `sheet2-b.jpg` | 2 | 右上 | ✓ 都過；顏色偏薄荷、比較淡（顏色之後會換成色票，影響不大） | eb8bb3e011d0 |
+| `sheet2-c.jpg` | 2 | 左下 | △ 都過，但左前鰭尖端翹起，轉 3D 容易變形 | 527c9022b556 |
+| `sheet2-d.jpg` | 2 | 右下 | ✗ 沒有鬍子（標準：白鬍子） | 59c465b0a439 |
+
+共同的小問題：殼看起來約佔身體五成（規格是六成），頭比較大。可以在 Blender 整理時把殼放大一點，不用重生。
+
 ### 挑圖標準（步驟 2 之後）
 1. 一眼看得出是**海龜**，前肢是鰭。
 2. 四腳著地、身體完整沒有被切掉、背景乾淨（轉 3D 成功率比較高）。
@@ -71,7 +104,12 @@ wrinkles, scary eyes, land tortoise legs, standing upright on two legs
 
 | 日期 | 步驟 | 估價 | 實際 | 累計 |
 |---|---|---|---|---|
-| | | | | |
+| 2026-10-23 | 1 設定圖第 1 輪（Nano Banana Pro、1K、2×2） | 75 | 75 | 75 |
+| 2026-10-23 | 2 切圖（第 1 輪） | 0 | 0 | 75 |
+| 2026-10-23 | 1 設定圖第 2 輪（調整提示詞，同設定） | 75 | 75 | 150 |
+| 2026-10-23 | 2 切圖（第 2 輪） | 0 | 0 | 150 |
+
+帳戶餘額核對：生成前 159,718 → 第 2 輪後 159,568，正好少 150。
 
 ## 7. 來源紀錄
 驗收後在 `assets/LEDGER.md` 記一行：檔案、類型、引擎、提示詞、日期、實際點數、授權條款、人工修改了什麼。

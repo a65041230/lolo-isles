@@ -11,3 +11,6 @@ Thumbs.db
 .env.*
 !.env.example
 .playwright-mcp/
+
+# AI 原始輸出（specs/002 plan 第 10 節 Q3）：不進 Git，LEDGER 記生成編號與雜湊
+assets/source/

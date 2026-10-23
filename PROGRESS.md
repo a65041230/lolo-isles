@@ -20,7 +20,8 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
+5. **使用者**：從 `assets/source/lolo/sheet2-2x2.png` 挑一張洛洛設定圖（Claude 推薦左上），回覆後 Claude 轉 3D（1,035 點）。
+6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
 狀態：⬜ 未開始　🟨 進行中　✅ 完成　⛔ 卡住
@@ -85,3 +86,10 @@
 - 使用者：照片的事先擱置，開始開發 → **011 原始碼拆檔完成**（AC-1～AC-7 全部 PASS，證據在 `specs/011-source-split/tasks.md`）：`game/lolo-isles.html` 拆成 `game/src/` 32 個檔（最長 295 行），照 `manifest.txt` 組回來和拆檔前 SHA-256 相同；`release.py` 改成組合 → 檢查 → 離線化 → 檢查；`game/lolo-isles.html` 改成建置結果（不進 Git）；`tests/` 29 項 Node 測試（只用內建模組，改壞會失敗）；Playwright 確認舊存檔讀得到、7 個遊戲沒有頁面錯誤。文件：README、TECH、CLAUDE.md、ARCHITECTURE 2.1、ART。
 - 寫 002 洛洛的 `plan.md`（待確認）：設定圖由使用者在網頁版生成（0 點）→ MCP 轉 3D（Tripo P1，預計約 1,550 點，上限 3,000）→ Blender 腳本整理（統一尺寸方向、減面、顏色換成色票、加獨立五官和 45 個洛書點點）→ 角色模組先放方塊洛洛、載好再換（離線自動退回）。查證 r128 GLTFLoader 存在、Blender 匯出不能做 quantization／meshopt → 不壓縮。計畫層級待確認 Q1～Q4。
 - 使用者問能不能省點數 → 查 Magnific 官方說明（2026-10-22）：網頁版 Unlimited 不含 3D（網頁轉 3D 一樣扣點）；Unlimited 只限本人親自使用、禁止自動化，Claude 操作網頁生成可能讓帳號被暫停 → 不做。建議過「Blender 程式建模（0 點）」和「零件分開、不綁骨架」。使用者決定：**用 Magnific MCP 試做，上限 2,000 點**。這個工作階段沒有載入 Magnific MCP、Blender 也沒開 → 準備好素材規格與提示詞（`specs/002-lolo-character/assets/lolo.md`）、plan 記下決定，交給新工作階段執行。還沒花任何點數。
+
+### 2026-10-23
+- 002 洛洛試做（新工作階段，Magnific MCP 已連上；Premium+，這裡 Unlimited 不適用，會扣點）。
+  - 估價：設定圖 Nano Banana Pro 1K＝75 點；**Tripo P1 轉 3D＝1,035 點**（不是之前查到的 775，貼圖選「無」也一樣）→ 2,000 點上限內只放得下 1 次轉 3D，第 2 次要先問使用者。素材規格第 4 節已更正。
+  - 設定圖第 1 輪（75 點）：四張都是圓短腿、像陸龜，一張有兩顆頭 → 照挑圖標準第 5 條調整提示詞（長扁的槳狀鰭、比較扁的水滴形殼）生成第 2 輪（75 點）。第 2 輪左上、右上合格，左下鰭尖翹起，右下沒鬍子。PASS（帳戶餘額實際少 150，和估價一致）。
+  - 原始檔存在 `assets/source/lolo/`（新加進 `.gitignore`，plan Q3 的建議做法），雜湊記在素材規格。
+  - 等使用者挑圖，挑好才轉 3D。Blender 整理：NOT TESTED（還沒到這一步）。
