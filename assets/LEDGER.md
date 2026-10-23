@@ -1,0 +1,15 @@
+# 素材來源紀錄
+
+> 每個進遊戲的素材一行（ART 第 11 節第 7 點）。AI 原始輸出放 `assets/source/`（不進 Git），這裡記生成編號和雜湊，需要時可以從 Magnific 重新下載。
+
+## 授權查證
+
+| 日期 | 對象 | 結果 | 依據 |
+|---|---|---|---|
+| 2026-10-23 | Magnific AI 產品的輸出（含 MCP 轉 3D，Tripo P1） | PASS：付費訂閱者擁有輸出的全部權利，可商用 | Magnific「AI Products Terms」2026 年 6 月版第 7 節（訂閱有效時生成的 Output 全部權利讓與訂閱者）；第 2 節 Output 包含「any other graphic resources」；第 13 節的工具特別條款只有音樂（ElevenLabs、Lyria），沒有 3D／Tripo。注意第 3 節：第三方模型提供者的條款也一併適用，Tripo 本身的條款沒有另外讀到（UNKNOWN，風險低） |
+
+## 素材
+
+| 檔案 | 類型 | 引擎 | 提示詞 | 日期 | 實際點數 | 授權 | 人工修改 |
+|---|---|---|---|---|---|---|---|
+| （待驗收）`game/assets/chars/lolo.glb` | 角色 3D | 設定圖 Nano Banana Pro → 3D 玩具風重繪（同模型，參考圖）→ Tripo P1 | `specs/002-lolo-character/assets/lolo.md` 第 4 節 | 2026-10-23 | 1,335（含試錯；轉 3D 1,035） | Magnific 付費方案，見上 | 待 Blender 整理 |

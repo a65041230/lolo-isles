@@ -20,7 +20,7 @@
 2. **使用者**：從官網表單送出照片授權信（四個單位都沒有公開 email，只收表單；要 email／手機驗證，Claude 不能代填）。可貼的全文已存成 Gmail 草稿，網址和步驟在 `docs/letters/photo-permission.md`。送出後告訴 Claude 日期，記在這裡。
 3. **使用者**：聽配樂試聽頁 https://claude.ai/artifact/AyHDij3z25TxYsQTF8rybu ，回覆喜歡哪些（012）。
 4. **使用者**：開一個新的工作階段（同一個資料夾；這個工作階段讀不到 Magnific MCP），需要時登入 Magnific；整理模型前打開 Blender 並啟用 MCP 外掛。
-5. **使用者**：從 `assets/source/lolo/owl1-2x2.png` 挑一張領角鴞洛洛（戴不戴眼鏡），回覆後 Claude 轉 3D（1,035 點）。
+5. **使用者**：打開 Blender、啟用 MCP 外掛，Claude 才能整理領角鴞洛洛（3D 已轉好，`assets/source/lolo/owl-tripo-p1.glb`）。同時確認：SPEC／ART／spec 改成領角鴞的寫法、豆豆（原本是洛洛的龜孫子）怎麼辦、洛書九宮放胸前徽章，加上 plan 第 10 節 Q1～Q4。
 6. **Claude（新工作階段）**：002 洛洛試做，照 `specs/002-lolo-character/assets/lolo.md`：MCP 生成設定圖（2×2）→ 切圖 → 挑圖給使用者看 → 轉 3D → Blender 整理。**點數上限 2,000**，每步先 `simulate_cost`，記在素材規格的點數紀錄。試做結果出來後，和 plan 第 10 節 Q1～Q4 一起給使用者確認。
 
 ## 階段 1 任務
@@ -96,3 +96,7 @@
 - **使用者改方向**：洛洛改年輕、可愛（「孩子才會有興趣」），接著「不要用烏龜」→ 選了**領角鴞**。烏龜那兩輪（150 點）不用了。
   - 生成領角鴞 2×2（75 點，累計 225）：可愛，但出來是 2D 平面卡通、不是軟膠玩具 3D 風格；左欄胸前乾淨（上戴眼鏡、下不戴），右欄胸前有斑點。PASS（已生成、已切圖存檔）。
   - **還沒改的文件**（等使用者挑好圖一起改）：`docs/SPEC.md` 4.2、`docs/ART.md` 第 4（`shell_cell_*` 命名）、5、6 節（豆豆是「綠蠵龜寶寶、洛洛的孫子」）、`specs/002-lolo-character/spec.md`、`plan.md` 3.1（洛書位置從龜殼改成胸前徽章，暫定）。「動作比夥伴慢 1.5 倍」是老爺爺設定，也要重想。
+- 使用者選左下（不戴眼鏡）。2D 卡通先重繪成 3D 玩具風（75 點，用原圖當參考，設計一致），再用 Tripo P1 轉 3D（1,035 點）。**總共 1,335 點**（帳戶餘額核對一致），剩 665 點額度。
+  - 3D：4,956 個三角面 PASS（≤ 5,000）；檔案 714 KB FAIL（貼圖佔 528 KB，Blender 換頂點色後會變小，預期中）；Tripo 預覽圖和參考圖一致 PASS（只看正面）。
+  - 商用授權：Magnific AI 條款第 7 節，付費訂閱者擁有輸出全部權利；特別條款只限制音樂 → PASS，記進新的 `assets/LEDGER.md`。
+  - Blender MCP：連不上（Blender 沒開）→ BLOCKED，停在「3D 轉好」。

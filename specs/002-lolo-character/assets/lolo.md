@@ -2,7 +2,7 @@
 
 > 所屬功能：specs/002-lolo-character
 > 類型：角色 3D
-> 狀態：**2026-10-23 使用者改方向：洛洛不用烏龜，改成年輕、可愛的領角鴞**（「孩子才會有興趣」）。領角鴞設定圖已生成，等使用者挑圖；第 2 節「外型」和上面的烏龜提示詞是舊方向，挑好圖後改寫。使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**
+> 狀態：**2026-10-23 使用者改方向：洛洛不用烏龜，改成年輕、可愛的領角鴞**（「孩子才會有興趣」）。使用者挑了左下（不戴眼鏡），已重繪成 3D 玩具風並用 Tripo P1 轉好 3D（`assets/source/lolo/owl-tripo-p1.glb`），**等 Blender 整理**；第 2 節「外型」和上面的烏龜提示詞是舊方向，挑好圖後改寫。使用者 2026-10-22 同意用 Magnific MCP 試做，**上限 2,000 點**
 
 ## 1. 用途
 主畫面小島上的主角（放大後約佔畫面寬度 1/8），之後的九宮地圖、結局、App 圖示也用同一隻。家庭試玩（G1）的主角。
@@ -112,6 +112,29 @@ Avoid: text, letters, badge, logo, hat, clothes, scary eyes, angry eyebrows, sha
 | `owl1-c.jpg` | 左下 | ✓ 不戴眼鏡；胸前乾淨 | d15291834a2b |
 | `owl1-d.jpg` | 右下 | △ 不戴眼鏡；胸前有斑點 | 1e257e07c4d6 |
 
+使用者 2026-10-23 選 **左下（`owl1-c.jpg`，不戴眼鏡）**。
+
+### 第 4 步前：重繪成 3D 玩具風（2026-10-23）
+第 3 輪是 2D 平面卡通，Tripo 只轉得起 1 次（上限內），所以先用同模型、以 `owl1-c.jpg` 當參考圖重繪成立體的軟膠玩具風，轉 3D 比較不會猜錯深度：
+
+```
+Turn this exact owl character from the reference image into a 3D rendered soft vinyl toy figure. Keep the same design, proportions, colors and pose: round chubby egg-shaped body, big round head, two short rounded ear tufts, pale cream face disc and cream collar ring, cream belly, grey-brown wings with a few large darker patches, big shiny amber-brown eyes, small rounded beak, rosy cheeks, two small chunky orange feet, no glasses.
+Smooth matte surfaces with soft shading, no outlines, no line art. Single character, full body, centered, three-quarter front view, standing on the ground, plain pure white background, soft even studio lighting, no shadow on the background.
+Avoid: text, letters, badge, glasses, hat, clothes, realistic feathers, fur texture, outlines, 2D flat illustration, frame, border.
+```
+
+結果 `owl-3d-ref.png`（SHA-256 前 12 碼 ebf53505cf71）：和左下的設計一致，全身完整、白底。
+
+### 轉 3D 結果（Tripo P1，faceLimit 5,000，貼圖 standard）
+| 項目 | 數值 | 規格 | 判定 |
+|---|---|---|---|
+| 檔案 | `owl-tripo-p1.glb`（SHA-256 前 12 碼 28b4dea445fb） | — | — |
+| 三角面 | 4,956 | 總數 ≤ 5,000（身體 ≤ 3,800） | 總數 PASS；身體要在 Blender 減到 ≤ 3,800 |
+| 檔案大小 | 714 KB（其中貼圖 JPEG 528 KB） | ≤ 300 KB | FAIL（預期中：Blender 把貼圖換成頂點色後刪掉貼圖） |
+| 網格／材質 | 1 個網格、1 個材質、1 張貼圖 | 一個材質＋頂點色 | 待 Blender |
+| 尺寸 | 寬 0.98 × 高 1.00 × 深 0.85（glTF 單位，原點在中心） | 高 1.0、原點在腳底 | 待 Blender |
+| 外觀（Tripo 預覽圖 `owl-tripo-p1-thumb.png`） | 和參考圖一致：耳羽、臉盤、領圈、翅膀斑點、腳都在 | — | PASS（肉眼，只看正面） |
+
 ### 挑圖標準（步驟 2 之後）
 1. 一眼看得出是**海龜**，前肢是鰭。
 2. 四腳著地、身體完整沒有被切掉、背景乾淨（轉 3D 成功率比較高）。
@@ -133,8 +156,10 @@ Avoid: text, letters, badge, logo, hat, clothes, scary eyes, angry eyebrows, sha
 
 | 2026-10-23 | 1 設定圖第 3 輪：領角鴞（同設定） | 75 | 75 | 225 |
 | 2026-10-23 | 2 切圖（第 3 輪） | 0 | 0 | 225 |
+| 2026-10-23 | 重繪成 3D 玩具風（同模型、參考圖） | 75 | 75 | 300 |
+| 2026-10-23 | 3 轉 3D（Tripo P1） | 1,035 | 1,035 | 1,335 |
 
-帳戶餘額核對（第 1、2 輪）：生成前 159,718 → 第 2 輪後 159,568，正好少 150。
+帳戶餘額核對：生成前 159,718 → 第 2 輪後 159,568（少 150）→ 轉 3D 後 158,383（共少 1,335），和紀錄一致。剩 665 點額度（上限 2,000）。
 
 ## 7. 來源紀錄
 驗收後在 `assets/LEDGER.md` 記一行：檔案、類型、引擎、提示詞、日期、實際點數、授權條款、人工修改了什麼。
