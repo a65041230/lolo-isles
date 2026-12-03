@@ -4,6 +4,19 @@
 
 目前狀態：**階段 1 進行中**（1.0 程式已搬過來、拆成模組並有自動測試）。進度見 [`PROGRESS.md`](PROGRESS.md)。
 
+前身是已經能玩的[腦力小島 1.0](https://github.com/a65041230/brain-isle)（[線上試玩](https://brain-isle.vercel.app)）。
+
+## 這個作品展示什麼
+
+這個 repo 的重點是：怎麼把一個做得出來的原型，整理成可以長期開發的產品。
+
+- **先寫規格再動手**：每個功能都先寫規格、計畫、任務和驗收條件，才開始做（`specs/`）。
+- **改版前先審查**：先做程式碼深度審查、產品經理審視和架構設計（`docs/CODE-REVIEW.md`、`docs/PM-REVIEW.md`、`docs/ARCHITECTURE.md`）。
+- **拆檔加測試**：1.0 是一個大 HTML 檔，現在拆成 32 個檔案，補上 29 項純邏輯自動測試，並用瀏覽器做冒煙測試（快速確認主要畫面能正常運作）。
+- **角色美術流程**：AI 設定圖 → 3D 模型 → 用 Blender 腳本整理，每項素材的來源和花費都記在 `assets/LEDGER.md`。
+
+![1.0 和拆檔後的畫面逐一對照（每兩張一組）](specs/001-project-skeleton/evidence/compare-1.0-vs-new.png)
+
 ## 文件
 - [`docs/SPEC.md`](docs/SPEC.md)：要做成什麼樣子（IP、遊戲結構、免費與 Plus、畫面、合規）
 - [`docs/PLAN.md`](docs/PLAN.md)：分階段怎麼做
@@ -31,6 +44,10 @@
 node --test "tests/*.test.mjs"
 ```
 
+- 純邏輯測試：2026-12-03 用 Node 24 執行，29/29 PASS。
+- 瀏覽器冒煙測試：拆檔（`specs/011-source-split/`）完成時用 Playwright 跑過，驗收條件 AC-1～AC-7 PASS。
+- 還沒有部署，也還沒有真人試玩。
+
 ## 本機預覽（電腦和手機）
 先建置：
 
@@ -49,5 +66,13 @@ python -m http.server 8123 --bind 0.0.0.0 --directory app/www
 - 第一次開的時候，Windows 可能會問要不要讓 Python 通過防火牆：只勾「私人網路」。
 - 只在家裡的 Wi-Fi 用；同一個網路的人都打得開這個網址。
 
-## 前身
-腦力小島 1.0：私人 repo `a65041230/brain-isle`，試玩網址 https://brain-isle.vercel.app
+## AI 協助說明
+
+| 部分 | 誰做的 |
+|---|---|
+| 產品方向、各企劃待決定事項（D1～D35）的決定 | 作者 |
+| 規格、程式、測試、審查文件 | Claude（Anthropic）。每個 commit 都有標註（Claude Opus 5.5） |
+
+## 我做的
+
+（留給作者填寫）
